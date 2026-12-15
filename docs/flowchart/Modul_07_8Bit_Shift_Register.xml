@@ -1,0 +1,148 @@
+<mxfile host="app.diagrams.net" agent="Mozilla/5.0">
+  <diagram id="fc_7_shift_reg" name="FC-7 (shift_reg)">
+    <mxGraphModel dx="1066" dy="1173" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1420" pageHeight="1060" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title_7" parent="1" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontStyle=1;fontSize=16;fontColor=#000000;" value="FC-7: shift_reg (Sequential)" vertex="1">
+          <mxGeometry height="30" width="500" x="256" y="33" as="geometry" />
+        </mxCell>
+        <mxCell id="n7_start" parent="1" style="rounded=1;whiteSpace=wrap;html=1;arcSize=50;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;fontSize=14;strokeWidth=1.5;" value="Mulai" vertex="1">
+          <mxGeometry height="45" width="120" x="446" y="83" as="geometry" />
+        </mxCell>
+        <mxCell id="n7_clk" parent="1" style="rhombus;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;fontSize=14;strokeWidth=1.5;" value="posedge clk_sys?" vertex="1">
+          <mxGeometry height="85" width="190" x="411" y="173" as="geometry" />
+        </mxCell>
+        <mxCell id="n7_rst" parent="1" style="rhombus;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;fontSize=14;strokeWidth=1.5;" value="rst?" vertex="1">
+          <mxGeometry height="80" width="160" x="426" y="303" as="geometry" />
+        </mxCell>
+        <mxCell id="n7_rst_act" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;fontSize=14;strokeWidth=1.5;" value="shift_reg &amp;lt;= 8&#39;d0" vertex="1">
+          <mxGeometry height="55" width="165" x="43" y="441" as="geometry" />
+        </mxCell>
+        <mxCell id="n7_load_cond" parent="1" style="rhombus;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;fontSize=14;strokeWidth=1.5;" value="((state == ST_ADDR) || (state == ST_WRITE)) &amp;amp;&amp;amp;&lt;br&gt;(q_step == 2&#39;d0) &amp;amp;&amp;amp; (clk_cnt == 5&#39;d0) &amp;amp;&amp;amp;&lt;br&gt;(bit_cnt == 3&#39;d7)?" vertex="1">
+          <mxGeometry height="125" width="465" x="396" y="413" as="geometry" />
+        </mxCell>
+        <mxCell id="n7_load_act" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;fontSize=14;strokeWidth=1.5;" value="shift_reg &amp;lt;= frame_mux" vertex="1">
+          <mxGeometry height="55" width="205" x="253" y="571" as="geometry" />
+        </mxCell>
+        <mxCell id="n7_shift_cond" parent="1" style="rhombus;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;fontSize=14;strokeWidth=1.5;" value="bit_done &amp;amp;&amp;amp; (bit_cnt != 3&#39;d0) &amp;amp;&amp;amp; ((state == ST_ADDR) || (state == ST_WRITE) || (state == ST_READ))?" vertex="1">
+          <mxGeometry height="113" width="387.5" x="713" y="559" as="geometry" />
+        </mxCell>
+        <mxCell id="n7_hold_act" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;fontSize=14;strokeWidth=1.5;" value="shift_reg &amp;lt;= shift_reg" vertex="1">
+          <mxGeometry height="60" width="185" x="553" y="718" as="geometry" />
+        </mxCell>
+        <mxCell id="n7_read_cond" parent="1" style="rhombus;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;fontSize=14;strokeWidth=1.5;" value="state == ST_READ?" vertex="1">
+          <mxGeometry height="85" width="190" x="1043" y="693" as="geometry" />
+        </mxCell>
+        <mxCell id="n7_rx_act" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;fontSize=14;strokeWidth=1.5;" value="shift_reg &amp;lt;= {shift_reg[6:0], sda_sample}" vertex="1">
+          <mxGeometry height="60" width="265" x="803" y="833" as="geometry" />
+        </mxCell>
+        <mxCell id="n7_tx_act" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;fontSize=14;strokeWidth=1.5;" value="shift_reg &amp;lt;= shift_reg &amp;lt;&amp;lt; 1" vertex="1">
+          <mxGeometry height="60" width="235" x="1143" y="833" as="geometry" />
+        </mxCell>
+        <mxCell id="n7_end" parent="1" style="rounded=1;whiteSpace=wrap;html=1;arcSize=50;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;fontSize=14;strokeWidth=1.5;" value="Selesai" vertex="1">
+          <mxGeometry height="45" width="120" x="446" y="983" as="geometry" />
+        </mxCell>
+        <mxCell id="e7_1" edge="1" parent="1" source="n7_start" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontSize=13;strokeWidth=1.5;endArrow=classic;endFill=1;" target="n7_clk">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e7_clk_no" edge="1" parent="1" source="n7_clk" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontSize=13;strokeWidth=1.5;endArrow=classic;endFill=1;exitX=0;exitY=0.5;exitDx=0;exitDy=0;" value="Tidak">
+          <mxGeometry relative="1" x="-0.7853" y="-2" as="geometry">
+            <mxPoint as="offset" />
+            <Array as="points">
+              <mxPoint x="351" y="216" />
+              <mxPoint x="351" y="151" />
+            </Array>
+            <mxPoint x="506" y="151" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e7_clk_yes" edge="1" parent="1" source="n7_clk" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontSize=13;strokeWidth=1.5;endArrow=classic;endFill=1;" target="n7_rst" value="Ya">
+          <mxGeometry relative="1" x="-0.2" y="14" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e7_rst_yes" edge="1" parent="1" source="n7_rst" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontSize=13;strokeWidth=1.5;endArrow=classic;endFill=1;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="n7_rst_act" value="Ya">
+          <mxGeometry relative="1" x="-0.912" y="8" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e7_rst_no" edge="1" parent="1" source="n7_rst" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontSize=13;strokeWidth=1.5;endArrow=classic;endFill=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="n7_load_cond" value="Tidak">
+          <mxGeometry relative="1" x="-0.3" y="-14" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e7_load_yes" edge="1" parent="1" source="n7_load_cond" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontSize=13;strokeWidth=1.5;endArrow=classic;endFill=1;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="n7_load_act" value="Ya">
+          <mxGeometry relative="1" x="-0.8917" y="16" as="geometry">
+            <mxPoint y="-1" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e7_load_no" edge="1" parent="1" source="n7_load_cond" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontSize=13;strokeWidth=1.5;endArrow=classic;endFill=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="n7_shift_cond" value="Tidak">
+          <mxGeometry relative="1" x="-0.3" y="-14" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e7_shift_no" edge="1" parent="1" source="n7_shift_cond" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontSize=13;strokeWidth=1.5;endArrow=classic;endFill=1;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="n7_hold_act" value="Tidak">
+          <mxGeometry relative="1" x="-0.8986" y="11" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e7_shift_yes" edge="1" parent="1" source="n7_shift_cond" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontSize=13;strokeWidth=1.5;endArrow=classic;endFill=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="n7_read_cond" value="Ya">
+          <mxGeometry relative="1" x="-0.35" y="-14" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e7_read_yes" edge="1" parent="1" source="n7_read_cond" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontSize=13;strokeWidth=1.5;endArrow=classic;endFill=1;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="n7_rx_act" value="Ya">
+          <mxGeometry relative="1" x="-0.8226" y="15" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e7_read_no" edge="1" parent="1" source="n7_read_cond" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontSize=13;strokeWidth=1.5;endArrow=classic;endFill=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="n7_tx_act" value="Tidak">
+          <mxGeometry relative="1" x="-0.35" y="-16" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e7_merge_1" edge="1" parent="1" source="n7_rst_act" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontSize=13;strokeWidth=1.5;endArrow=classic;endFill=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="n7_end">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="123" y="496" />
+              <mxPoint x="123" y="945" />
+              <mxPoint x="506" y="945" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e7_merge_2" edge="1" parent="1" source="n7_load_act" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontSize=13;strokeWidth=1.5;endArrow=classic;endFill=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="n7_end">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="355.5" y="945" />
+              <mxPoint x="506" y="945" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e7_merge_3" edge="1" parent="1" source="n7_hold_act" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontSize=13;strokeWidth=1.5;endArrow=classic;endFill=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="n7_end">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="645.5" y="945" />
+              <mxPoint x="506" y="945" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e7_merge_4" edge="1" parent="1" source="n7_rx_act" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontSize=13;strokeWidth=1.5;endArrow=classic;endFill=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="n7_end">
+          <mxGeometry relative="1" x="0.001" as="geometry">
+            <Array as="points">
+              <mxPoint x="935.5" y="945" />
+              <mxPoint x="506" y="945" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e7_merge_5" edge="1" parent="1" source="n7_tx_act" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontSize=13;strokeWidth=1.5;endArrow=classic;endFill=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="n7_end">
+          <mxGeometry relative="1" x="-0.0006" as="geometry">
+            <Array as="points">
+              <mxPoint x="1260.5" y="945" />
+              <mxPoint x="506" y="945" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

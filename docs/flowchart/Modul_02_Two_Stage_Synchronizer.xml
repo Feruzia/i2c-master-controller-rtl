@@ -1,0 +1,75 @@
+<mxfile host="app.diagrams.net" agent="Mozilla/5.0">
+  <diagram id="fc_2_sda_sync" name="FC-2 (sda_sync)">
+    <mxGraphModel dx="749" dy="815" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="850" pageHeight="720" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title_2" parent="1" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontStyle=1;fontSize=16;fontColor=#000000;" value="FC-2: sda_sync_0 &amp;amp; sda_sync_1 (Sequential)" vertex="1">
+          <mxGeometry height="30" width="500" x="175" y="30" as="geometry" />
+        </mxCell>
+        <mxCell id="n2_start" parent="1" style="rounded=1;whiteSpace=wrap;html=1;arcSize=50;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;fontSize=14;strokeWidth=1.5;" value="Mulai" vertex="1">
+          <mxGeometry height="45" width="120" x="365" y="80" as="geometry" />
+        </mxCell>
+        <mxCell id="n2_clk" parent="1" style="rhombus;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;fontSize=14;strokeWidth=1.5;" value="posedge clk_sys?" vertex="1">
+          <mxGeometry height="85" width="190" x="330" y="175" as="geometry" />
+        </mxCell>
+        <mxCell id="n2_rst" parent="1" style="rhombus;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;fontSize=14;strokeWidth=1.5;" value="rst?" vertex="1">
+          <mxGeometry height="80" width="160" x="345" y="310" as="geometry" />
+        </mxCell>
+        <mxCell id="n2_reset_val" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;fontSize=14;strokeWidth=1.5;" value="sda_sync_0 &amp;lt;= 1&#39;b1&lt;br&gt;sda_sync_1 &amp;lt;= 1&#39;b1" vertex="1">
+          <mxGeometry height="60" width="180" x="200" y="440" as="geometry" />
+        </mxCell>
+        <mxCell id="n2_shift_val" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;fontSize=14;strokeWidth=1.5;" value="sda_sync_0 &amp;lt;= sda_in&lt;br&gt;sda_sync_1 &amp;lt;= sda_sync_0" vertex="1">
+          <mxGeometry height="60" width="210" x="460" y="440" as="geometry" />
+        </mxCell>
+        <mxCell id="n2_end" parent="1" style="rounded=1;whiteSpace=wrap;html=1;arcSize=50;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;fontSize=14;strokeWidth=1.5;" value="Selesai" vertex="1">
+          <mxGeometry height="45" width="120" x="365" y="560" as="geometry" />
+        </mxCell>
+        <mxCell id="e2_1" edge="1" parent="1" source="n2_start" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontSize=13;strokeWidth=1.5;endArrow=classic;endFill=1;" target="n2_clk">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e2_clk_no" edge="1" parent="1" source="n2_clk" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontSize=13;strokeWidth=1.5;endArrow=classic;endFill=1;exitX=0;exitY=0.5;exitDx=0;exitDy=0;" value="Tidak">
+          <mxGeometry relative="1" x="-0.7876" y="2" as="geometry">
+            <mxPoint as="offset" />
+            <Array as="points">
+              <mxPoint x="270" y="218" />
+              <mxPoint x="270" y="150" />
+            </Array>
+            <mxPoint x="425" y="150" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e2_clk_yes" edge="1" parent="1" source="n2_clk" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontSize=13;strokeWidth=1.5;endArrow=classic;endFill=1;" target="n2_rst" value="Ya">
+          <mxGeometry relative="1" x="-0.2" y="14" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e2_rst_yes" edge="1" parent="1" source="n2_rst" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontSize=13;strokeWidth=1.5;endArrow=classic;endFill=1;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="n2_reset_val" value="Ya">
+          <mxGeometry relative="1" x="-0.7931" y="-10" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e2_rst_no" edge="1" parent="1" source="n2_rst" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontSize=13;strokeWidth=1.5;endArrow=classic;endFill=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="n2_shift_val" value="Tidak">
+          <mxGeometry relative="1" x="-0.8" y="10" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e2_merge_1" edge="1" parent="1" source="n2_reset_val" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontSize=13;strokeWidth=1.5;endArrow=classic;endFill=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="n2_end">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="290" y="530" />
+              <mxPoint x="425" y="530" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e2_merge_2" edge="1" parent="1" source="n2_shift_val" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontSize=13;strokeWidth=1.5;endArrow=classic;endFill=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="n2_end">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="565" y="530" />
+              <mxPoint x="425" y="530" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

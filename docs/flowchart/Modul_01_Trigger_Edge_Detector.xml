@@ -1,0 +1,98 @@
+<mxfile host="app.diagrams.net" agent="Mozilla/5.0" pages="2">
+  <diagram id="fc_1a_start_d" name="FC-1A (start_d)">
+    <mxGraphModel dx="623" dy="678" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="800" pageHeight="700" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title_1a" parent="1" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontStyle=1;fontSize=16;fontColor=#000000;" value="FC-1A: start_d (Sequential)" vertex="1">
+          <mxGeometry height="30" width="400" x="200" y="30" as="geometry" />
+        </mxCell>
+        <mxCell id="n1a_start" parent="1" style="rounded=1;whiteSpace=wrap;html=1;arcSize=50;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;fontSize=14;strokeWidth=1.5;" value="Mulai" vertex="1">
+          <mxGeometry height="45" width="120" x="340" y="80" as="geometry" />
+        </mxCell>
+        <mxCell id="n1a_clk" parent="1" style="rhombus;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;fontSize=14;strokeWidth=1.5;" value="posedge clk_sys?" vertex="1">
+          <mxGeometry height="85" width="180" x="310" y="175" as="geometry" />
+        </mxCell>
+        <mxCell id="n1a_rst" parent="1" style="rhombus;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;fontSize=14;strokeWidth=1.5;" value="rst?" vertex="1">
+          <mxGeometry height="80" width="150" x="325" y="310" as="geometry" />
+        </mxCell>
+        <mxCell id="n1a_reset_val" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;fontSize=14;strokeWidth=1.5;" value="start_d &amp;lt;= 1&#39;b0" vertex="1">
+          <mxGeometry height="50" width="150" x="210" y="440" as="geometry" />
+        </mxCell>
+        <mxCell id="n1a_sample_val" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;fontSize=14;strokeWidth=1.5;" value="start_d &amp;lt;= start" vertex="1">
+          <mxGeometry height="50" width="150" x="450" y="440" as="geometry" />
+        </mxCell>
+        <mxCell id="n1a_end" parent="1" style="rounded=1;whiteSpace=wrap;html=1;arcSize=50;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;fontSize=14;strokeWidth=1.5;" value="Selesai" vertex="1">
+          <mxGeometry height="45" width="120" x="340" y="550" as="geometry" />
+        </mxCell>
+        <mxCell id="e1a_1" edge="1" parent="1" source="n1a_start" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontSize=13;strokeWidth=1.5;endArrow=classic;endFill=1;" target="n1a_clk">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e1a_clk_no" edge="1" parent="1" source="n1a_clk" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontSize=13;strokeWidth=1.5;endArrow=classic;endFill=1;exitX=0;exitY=0.5;exitDx=0;exitDy=0;" value="Tidak">
+          <mxGeometry relative="1" x="-0.7757" as="geometry">
+            <mxPoint as="offset" />
+            <Array as="points">
+              <mxPoint x="255" y="218" />
+              <mxPoint x="255" y="150" />
+            </Array>
+            <mxPoint x="400" y="150" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e1a_clk_yes" edge="1" parent="1" source="n1a_clk" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontSize=13;strokeWidth=1.5;endArrow=classic;endFill=1;" target="n1a_rst" value="Ya">
+          <mxGeometry relative="1" x="-0.2" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e1a_rst_yes" edge="1" parent="1" source="n1a_rst" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontSize=13;strokeWidth=1.5;endArrow=classic;endFill=1;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="n1a_reset_val" value="Ya">
+          <mxGeometry relative="1" x="-0.7692" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e1a_rst_no" edge="1" parent="1" source="n1a_rst" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontSize=13;strokeWidth=1.5;endArrow=classic;endFill=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="n1a_sample_val" value="Tidak">
+          <mxGeometry relative="1" x="-0.6429" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e1a_merge_1" edge="1" parent="1" source="n1a_reset_val" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontSize=13;strokeWidth=1.5;endArrow=classic;endFill=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="n1a_end">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="285" y="520" />
+              <mxPoint x="400" y="520" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e1a_merge_2" edge="1" parent="1" source="n1a_sample_val" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontSize=13;strokeWidth=1.5;endArrow=classic;endFill=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="n1a_end">
+          <mxGeometry relative="1" x="0.0054" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="fc_1b_start_pulse" name="FC-1B (start_pulse)">
+    <mxGraphModel grid="1" page="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" pageScale="1" pageWidth="800" pageHeight="700" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title_1b" parent="1" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontStyle=1;fontSize=16;fontColor=#000000;" value="FC-1B: start_pulse (Combinational)" vertex="1">
+          <mxGeometry height="30" width="400" x="200" y="30" as="geometry" />
+        </mxCell>
+        <mxCell id="n1b_start" parent="1" style="rounded=1;whiteSpace=wrap;html=1;arcSize=50;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;fontSize=14;strokeWidth=1.5;" value="Mulai" vertex="1">
+          <mxGeometry height="45" width="120" x="340" y="120" as="geometry" />
+        </mxCell>
+        <mxCell id="n1b_high" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;fontSize=14;strokeWidth=1.5;" value="start_pulse = start &amp;amp; ~start_d" vertex="1">
+          <mxGeometry height="50" width="200" x="300" y="230" as="geometry" />
+        </mxCell>
+        <mxCell id="n1b_end" parent="1" style="rounded=1;whiteSpace=wrap;html=1;arcSize=50;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;fontSize=14;strokeWidth=1.5;" value="Selesai" vertex="1">
+          <mxGeometry height="45" width="120" x="340" y="340" as="geometry" />
+        </mxCell>
+        <mxCell id="e1b_1" edge="1" parent="1" source="n1b_start" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontSize=13;strokeWidth=1.5;endArrow=classic;endFill=1;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="n1b_high">
+          <mxGeometry relative="1" x="-0.6552" as="geometry">
+            <mxPoint x="400" y="215" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e1b_merge_1" edge="1" parent="1" source="n1b_high" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontSize=13;strokeWidth=1.5;endArrow=classic;endFill=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="n1b_end">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

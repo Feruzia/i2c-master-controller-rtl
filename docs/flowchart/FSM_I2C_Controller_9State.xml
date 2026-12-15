@@ -1,0 +1,195 @@
+<mxfile host="app.diagrams.net" agent="Mozilla/5.0">
+  <diagram id="fsm-i2c-controller-9state" name="FSM I2C Controller (9 State)">
+    <mxGraphModel dx="770" dy="805" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="1420" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title_main" parent="1" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontFamily=Helvetica;fontSize=20;fontColor=#111111;" value="&lt;b&gt;State Diagram FSM I2C Single-Controller (9 State)&lt;/b&gt;" vertex="1">
+          <mxGeometry height="35" width="900" x="350" y="25" as="geometry" />
+        </mxCell>
+        <mxCell id="title_sub" parent="1" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontFamily=Helvetica;fontSize=13;fontColor=#444444;" value="&lt;font style=&quot;font-size: 14px;&quot;&gt;Binary Encoding 4-Bit  |  clk_sys = 10 MHz, SCL = 100 kHz (1 periode SCL = 100 siklus clk_sys)&lt;/font&gt;" vertex="1">
+          <mxGeometry height="26" width="900" x="350" y="62" as="geometry" />
+        </mxCell>
+        <mxCell id="ST_IDLE" parent="1" style="ellipse;shape=doubleEllipse;whiteSpace=wrap;html=1;aspect=fixed;fillColor=#FFFFFF;strokeColor=#111111;strokeWidth=2;fontFamily=Helvetica;fontSize=12;fontColor=#111111;" value="&lt;b&gt;ST_IDLE&lt;/b&gt;&lt;br&gt;&lt;font style=&#39;font-size:11px&#39;&gt;(4&#39;d0)&lt;/font&gt;" vertex="1">
+          <mxGeometry height="130" width="130" x="765" y="120" as="geometry" />
+        </mxCell>
+        <mxCell id="ST_START" parent="1" style="ellipse;whiteSpace=wrap;html=1;aspect=fixed;fillColor=#FFFFFF;strokeColor=#111111;strokeWidth=2;fontFamily=Helvetica;fontSize=12;fontColor=#111111;" value="&lt;b&gt;ST_START&lt;/b&gt;&lt;br&gt;&lt;font style=&#39;font-size:11px&#39;&gt;(4&#39;d1)&lt;/font&gt;" vertex="1">
+          <mxGeometry height="130" width="130" x="765" y="320" as="geometry" />
+        </mxCell>
+        <mxCell id="ST_ADDR" parent="1" style="ellipse;whiteSpace=wrap;html=1;aspect=fixed;fillColor=#FFFFFF;strokeColor=#111111;strokeWidth=2;fontFamily=Helvetica;fontSize=12;fontColor=#111111;" value="&lt;b&gt;ST_ADDR&lt;/b&gt;&lt;br&gt;&lt;font style=&#39;font-size:11px&#39;&gt;(4&#39;d2)&lt;/font&gt;" vertex="1">
+          <mxGeometry height="130" width="130" x="765" y="520" as="geometry" />
+        </mxCell>
+        <mxCell id="ST_ADDR_ACK" parent="1" style="ellipse;whiteSpace=wrap;html=1;aspect=fixed;fillColor=#FFFFFF;strokeColor=#111111;strokeWidth=2;fontFamily=Helvetica;fontSize=12;fontColor=#111111;" value="&lt;b&gt;ST_ADDR_ACK&lt;/b&gt;&lt;br&gt;&lt;font style=&#39;font-size:11px&#39;&gt;(4&#39;d3)&lt;/font&gt;" vertex="1">
+          <mxGeometry height="130" width="130" x="765" y="720" as="geometry" />
+        </mxCell>
+        <mxCell id="ST_WRITE" parent="1" style="ellipse;whiteSpace=wrap;html=1;aspect=fixed;fillColor=#FFFFFF;strokeColor=#111111;strokeWidth=2;fontFamily=Helvetica;fontSize=12;fontColor=#111111;" value="&lt;b&gt;ST_WRITE&lt;/b&gt;&lt;br&gt;&lt;font style=&#39;font-size:11px&#39;&gt;(4&#39;d4)&lt;/font&gt;" vertex="1">
+          <mxGeometry height="130" width="130" x="470" y="835" as="geometry" />
+        </mxCell>
+        <mxCell id="ST_WRITE_ACK" parent="1" style="ellipse;whiteSpace=wrap;html=1;aspect=fixed;fillColor=#FFFFFF;strokeColor=#111111;strokeWidth=2;fontFamily=Helvetica;fontSize=12;fontColor=#111111;" value="&lt;b&gt;ST_WRITE_ACK&lt;/b&gt;&lt;br&gt;&lt;font style=&#39;font-size:11px&#39;&gt;(4&#39;d5)&lt;/font&gt;" vertex="1">
+          <mxGeometry height="130" width="130" x="510" y="1030" as="geometry" />
+        </mxCell>
+        <mxCell id="ST_READ" parent="1" style="ellipse;whiteSpace=wrap;html=1;aspect=fixed;fillColor=#FFFFFF;strokeColor=#111111;strokeWidth=2;fontFamily=Helvetica;fontSize=12;fontColor=#111111;" value="&lt;b&gt;ST_READ&lt;/b&gt;&lt;br&gt;&lt;font style=&#39;font-size:11px&#39;&gt;(4&#39;d6)&lt;/font&gt;" vertex="1">
+          <mxGeometry height="130" width="130" x="1080" y="830" as="geometry" />
+        </mxCell>
+        <mxCell id="ST_READ_NACK" parent="1" style="ellipse;whiteSpace=wrap;html=1;aspect=fixed;fillColor=#FFFFFF;strokeColor=#111111;strokeWidth=2;fontFamily=Helvetica;fontSize=12;fontColor=#111111;" value="&lt;b&gt;ST_READ_NACK&lt;/b&gt;&lt;br&gt;&lt;font style=&#39;font-size:11px&#39;&gt;(4&#39;d7)&lt;/font&gt;" vertex="1">
+          <mxGeometry height="130" width="130" x="1010" y="1020" as="geometry" />
+        </mxCell>
+        <mxCell id="ST_STOP" parent="1" style="ellipse;whiteSpace=wrap;html=1;aspect=fixed;fillColor=#FFFFFF;strokeColor=#111111;strokeWidth=2;fontFamily=Helvetica;fontSize=12;fontColor=#111111;" value="&lt;b&gt;ST_STOP&lt;/b&gt;&lt;br&gt;&lt;font style=&#39;font-size:11px&#39;&gt;(4&#39;d8)&lt;/font&gt;" vertex="1">
+          <mxGeometry height="130" width="130" x="765" y="1020" as="geometry" />
+        </mxCell>
+        <mxCell id="RESET_DOT" parent="1" style="ellipse;whiteSpace=wrap;html=1;aspect=fixed;fillColor=#111111;strokeColor=#111111;" value="" vertex="1">
+          <mxGeometry height="12" width="12" x="595" y="142" as="geometry" />
+        </mxCell>
+        <mxCell id="edge_reset" edge="1" parent="1" source="RESET_DOT" style="html=1;strokeColor=#111111;strokeWidth=1.6;endArrow=block;endFill=1;fontFamily=Helvetica;fontSize=11;fontColor=#111111;labelBackgroundColor=#FFFFFF;curved=1;entryX=0.03;entryY=0.28;entryDx=0;entryDy=0;" target="ST_IDLE" value="rst_n == 1">
+          <mxGeometry relative="1" x="-0.0762" y="-2" as="geometry">
+            <mxPoint as="offset" />
+            <Array as="points">
+              <mxPoint x="680" y="138" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="loop_idle" edge="1" parent="1" source="ST_IDLE" style="html=1;strokeColor=#111111;strokeWidth=1.6;endArrow=block;endFill=1;fontFamily=Helvetica;fontSize=11;fontColor=#111111;labelBackgroundColor=#FFFFFF;curved=1;exitX=0.96;exitY=0.28;exitDx=0;exitDy=0;entryX=0.96;entryY=0.72;entryDx=0;entryDy=0;align=left;" target="ST_IDLE" value="">
+          <mxGeometry relative="1" x="-0.2704" y="-8" as="geometry">
+            <mxPoint as="offset" />
+            <Array as="points">
+              <mxPoint x="950" y="185" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="Qe1A1g8WgjUIqZkikULX-3" connectable="0" parent="loop_idle" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];inheritText=1;fontColor=#111111;labelBackgroundColor=#FFFFFF;" value="&lt;span style=&quot;text-align: left;&quot;&gt;!(start_pulse &amp;amp;&amp;amp;&amp;nbsp;&lt;/span&gt;&lt;span style=&quot;text-align: left;&quot;&gt;sda_sync_1)&lt;/span&gt;" vertex="1">
+          <mxGeometry relative="1" x="-0.4455" y="-7" as="geometry">
+            <mxPoint x="60" y="-25" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="loop_start" edge="1" parent="1" source="ST_START" style="html=1;strokeColor=#111111;strokeWidth=1.6;endArrow=block;endFill=1;fontFamily=Helvetica;fontSize=11;fontColor=#111111;labelBackgroundColor=#FFFFFF;curved=1;exitX=0.96;exitY=0.28;exitDx=0;exitDy=0;entryX=0.96;entryY=0.72;entryDx=0;entryDy=0;align=left;" target="ST_START" value="!bit_done">
+          <mxGeometry relative="1" x="0.3012" y="-4" as="geometry">
+            <mxPoint as="offset" />
+            <Array as="points">
+              <mxPoint x="950" y="385" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="loop_addr" edge="1" parent="1" source="ST_ADDR" style="html=1;strokeColor=#111111;strokeWidth=1.6;endArrow=block;endFill=1;fontFamily=Helvetica;fontSize=11;fontColor=#111111;labelBackgroundColor=#FFFFFF;curved=1;exitX=0.96;exitY=0.28;exitDx=0;exitDy=0;entryX=0.96;entryY=0.72;entryDx=0;entryDy=0;align=left;" target="ST_ADDR" value="!byte_done">
+          <mxGeometry relative="1" x="-0.3012" y="-4" as="geometry">
+            <mxPoint as="offset" />
+            <Array as="points">
+              <mxPoint x="950" y="585" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="loop_addr_ack" edge="1" parent="1" source="ST_ADDR_ACK" style="html=1;strokeColor=#111111;strokeWidth=1.6;endArrow=block;endFill=1;fontFamily=Helvetica;fontSize=11;fontColor=#111111;labelBackgroundColor=#FFFFFF;curved=1;exitX=0.80;exitY=0.10;exitDx=0;exitDy=0;entryX=0.99;entryY=0.40;entryDx=0;entryDy=0;align=left;" target="ST_ADDR_ACK" value="!bit_done">
+          <mxGeometry relative="1" x="-0.2242" y="-7" as="geometry">
+            <mxPoint as="offset" />
+            <Array as="points">
+              <mxPoint x="940" y="733" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="loop_write" edge="1" parent="1" source="ST_WRITE" style="html=1;strokeColor=#111111;strokeWidth=1.6;endArrow=block;endFill=1;fontFamily=Helvetica;fontSize=11;fontColor=#111111;labelBackgroundColor=#FFFFFF;curved=1;exitX=0.04;exitY=0.28;exitDx=0;exitDy=0;align=right;edgeStyle=orthogonalEdgeStyle;innerLoopWaypoints=1;entryX=0.025;entryY=0.702;entryDx=0;entryDy=0;entryPerimeter=0;" target="ST_WRITE" value="!byte_done">
+          <mxGeometry relative="1" x="-0.9103" y="-10" as="geometry">
+            <mxPoint as="offset" />
+            <Array as="points">
+              <mxPoint x="476.3" y="870" />
+              <mxPoint x="410" y="870" />
+              <mxPoint x="410" y="926.3" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="loop_write_ack" edge="1" parent="1" source="ST_WRITE_ACK" style="html=1;strokeColor=#111111;strokeWidth=1.6;endArrow=block;endFill=1;fontFamily=Helvetica;fontSize=11;fontColor=#111111;labelBackgroundColor=#FFFFFF;curved=1;align=right;exitX=0.009;exitY=0.371;exitDx=0;exitDy=0;exitPerimeter=0;" value="!bit_done">
+          <mxGeometry relative="1" x="-0.5331" y="-4" as="geometry">
+            <mxPoint as="offset" />
+            <Array as="points">
+              <mxPoint x="450" y="1110" />
+            </Array>
+            <mxPoint x="500" y="1090" as="sourcePoint" />
+            <mxPoint x="520" y="1130" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="loop_read" edge="1" parent="1" source="ST_READ" style="html=1;strokeColor=#111111;strokeWidth=1.6;endArrow=block;endFill=1;fontFamily=Helvetica;fontSize=11;fontColor=#111111;labelBackgroundColor=#FFFFFF;curved=1;exitX=0.96;exitY=0.28;exitDx=0;exitDy=0;entryX=0.96;entryY=0.72;entryDx=0;entryDy=0;align=left;" target="ST_READ" value="!byte_done">
+          <mxGeometry relative="1" x="-0.7833" y="8" as="geometry">
+            <mxPoint as="offset" />
+            <Array as="points">
+              <mxPoint x="1310" y="965" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="loop_read_nack" edge="1" parent="1" source="ST_READ_NACK" style="html=1;strokeColor=#111111;strokeWidth=1.6;endArrow=block;endFill=1;fontFamily=Helvetica;fontSize=11;fontColor=#111111;labelBackgroundColor=#FFFFFF;curved=1;exitX=0.96;exitY=0.28;exitDx=0;exitDy=0;entryX=0.96;entryY=0.72;entryDx=0;entryDy=0;align=left;" target="ST_READ_NACK" value="!bit_done">
+          <mxGeometry relative="1" x="-0.7545" y="11" as="geometry">
+            <mxPoint as="offset" />
+            <Array as="points">
+              <mxPoint x="1310" y="1155" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="loop_stop" edge="1" parent="1" style="html=1;strokeColor=#111111;strokeWidth=1.6;endArrow=block;endFill=1;fontFamily=Helvetica;fontSize=11;fontColor=#111111;labelBackgroundColor=#FFFFFF;curved=1;exitX=0.28;exitY=0.96;exitDx=0;exitDy=0;entryX=0.914;entryY=0.799;entryDx=0;entryDy=0;align=center;entryPerimeter=0;" target="ST_STOP" value="!bit_done">
+          <mxGeometry relative="1" x="-0.0547" y="-10" as="geometry">
+            <mxPoint as="offset" />
+            <Array as="points">
+              <mxPoint x="800" y="1200" />
+              <mxPoint x="930" y="1200" />
+            </Array>
+            <mxPoint x="839.2616105993853" y="1150.0026776655807" as="sourcePoint" />
+            <mxPoint x="894.9983894006144" y="1150.0026776655807" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge_idle_start" edge="1" parent="1" source="ST_IDLE" style="html=1;strokeColor=#111111;strokeWidth=1.6;endArrow=block;endFill=1;fontFamily=Helvetica;fontSize=11;fontColor=#111111;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="ST_START" value="start_pulse &amp;amp;&amp;amp; sda_sync_1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge_start_addr" edge="1" parent="1" source="ST_START" style="html=1;strokeColor=#111111;strokeWidth=1.6;endArrow=block;endFill=1;fontFamily=Helvetica;fontSize=11;fontColor=#111111;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="ST_ADDR" value="bit_done">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge_addr_addrack" edge="1" parent="1" source="ST_ADDR" style="html=1;strokeColor=#111111;strokeWidth=1.6;endArrow=block;endFill=1;fontFamily=Helvetica;fontSize=11;fontColor=#111111;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="ST_ADDR_ACK" value="byte_done (8 bit selesai)">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge_addrack_write" edge="1" parent="1" source="ST_ADDR_ACK" style="html=1;strokeColor=#111111;strokeWidth=1.6;endArrow=block;endFill=1;fontFamily=Helvetica;fontSize=11;fontColor=#111111;labelBackgroundColor=#FFFFFF;curved=1;exitX=0.02;exitY=0.62;exitDx=0;exitDy=0;entryX=0.65;entryY=0.02;entryDx=0;entryDy=0;" target="ST_WRITE" value="bit_done &amp;amp;&amp;amp; !sda_sample &amp;amp;&amp;amp; !rw_reg">
+          <mxGeometry relative="1" x="-0.0513" y="-24" as="geometry">
+            <mxPoint as="offset" />
+            <Array as="points">
+              <mxPoint x="580" y="815" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge_addrack_read" edge="1" parent="1" source="ST_ADDR_ACK" style="html=1;strokeColor=#111111;strokeWidth=1.6;endArrow=block;endFill=1;fontFamily=Helvetica;fontSize=11;fontColor=#111111;labelBackgroundColor=#FFFFFF;curved=1;exitX=0.98;exitY=0.62;exitDx=0;exitDy=0;entryX=0.35;entryY=0.02;entryDx=0;entryDy=0;" target="ST_READ" value="bit_done &amp;amp;&amp;amp; !sda_sample &amp;amp;&amp;amp; rw_reg">
+          <mxGeometry relative="1" x="0.2336" y="22" as="geometry">
+            <mxPoint as="offset" />
+            <Array as="points">
+              <mxPoint x="1080" y="815" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge_addrack_stop" edge="1" parent="1" source="ST_ADDR_ACK" style="html=1;strokeColor=#111111;strokeWidth=1.6;endArrow=block;endFill=1;fontFamily=Helvetica;fontSize=11;fontColor=#111111;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="ST_STOP" value="bit_done &amp;amp;&amp;amp; sda_sample (NACK)">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge_write_writeack" edge="1" parent="1" source="ST_WRITE" style="html=1;strokeColor=#111111;strokeWidth=1.6;endArrow=block;endFill=1;fontFamily=Helvetica;fontSize=11;fontColor=#111111;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="ST_WRITE_ACK" value="byte_done">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge_writeack_stop" edge="1" parent="1" source="ST_WRITE_ACK" style="html=1;strokeColor=#111111;strokeWidth=1.6;endArrow=block;endFill=1;fontFamily=Helvetica;fontSize=11;fontColor=#111111;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" target="ST_STOP" value="bit_done">
+          <mxGeometry relative="1" x="-0.0397" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge_read_readnack" edge="1" parent="1" source="ST_READ" style="html=1;strokeColor=#111111;strokeWidth=1.6;endArrow=block;endFill=1;fontFamily=Helvetica;fontSize=11;fontColor=#111111;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="ST_READ_NACK" value="byte_done">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge_readnack_stop" edge="1" parent="1" source="ST_READ_NACK" style="html=1;strokeColor=#111111;strokeWidth=1.6;endArrow=block;endFill=1;fontFamily=Helvetica;fontSize=11;fontColor=#111111;labelBackgroundColor=#FFFFFF;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" target="ST_STOP" value="bit_done">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge_stop_idle" edge="1" parent="1" source="ST_STOP" style="html=1;strokeColor=#111111;strokeWidth=1.6;endArrow=block;endFill=1;fontFamily=Helvetica;fontSize=11;fontColor=#111111;labelBackgroundColor=#FFFFFF;curved=1;exitX=0.14;exitY=0.86;exitDx=0;exitDy=0;entryX=0.0;entryY=0.55;entryDx=0;entryDy=0;" target="ST_IDLE" value="bit_done (STOP selesai)">
+          <mxGeometry relative="1" x="0.05" as="geometry">
+            <mxPoint as="offset" />
+            <Array as="points">
+              <mxPoint x="530" y="1295" />
+              <mxPoint x="330" y="920" />
+              <mxPoint x="430" y="225" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="footer_note" parent="1" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontFamily=Helvetica;fontSize=12;fontColor=#333333;" value="&lt;font style=&quot;font-size: 18px;&quot;&gt;Catatan Arsitektur (Hybrid Moore-Mealy):  Moore Output -&amp;gt; busy = 0 &amp;amp; timer_en = 0 pada ST_IDLE; busy = 1 &amp;amp; timer_en = 1 pada state lainnya.  |  Illegal state (4&#39;d9..4&#39;d15) -&amp;gt; default ke ST_IDLE.&lt;/font&gt;" vertex="1">
+          <mxGeometry height="30" width="1300" x="150" y="1280" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
