@@ -40,66 +40,112 @@ module tb_host_status_flags;
         forever #50 clk_sys = ~clk_sys;
     end
 
-    // Rekaman waveform VCD dan pemantauan otomatis
+    // Rekaman waveform VCD dan pemantauan konsol otomatis
     initial begin
+        $timeformat(-9, 0, "", 6);
         $dumpfile("tb_host_status_flags.vcd");
         $dumpvars(0, tb_host_status_flags);
         $monitor("t=%0t ns | rst=%b state=%0d bit_done=%b sda_smp=%b | busy=%b ack_error=%b done=%b",
                  $time, rst, state, bit_done, sda_sample, busy, ack_error, done);
     end
 
-    // Skenario stimulus pengujian
+    // Skenario stimulus pengujian (sinkron pada rising edge clk_sys)
     initial begin
-        // 1. Fase Reset Awal
+        // 1. Fase Reset Awal (t = 0..150 ns) -> Ekspektasi busy = 0, ack_error = 0, done = 0
         rst        = 1'b1;
         state      = ST_IDLE;
         bit_done   = 1'b0;
-        sda_sample = 1'b0;
-        #200;
+        sda_sample = 1'b1;
+        @(posedge clk_sys); // t = 50 ns: reset menginisialisasi ack_error <= 0, done <= 0
+        @(posedge clk_sys); // t = 150 ns: lepas reset
+        rst <= 1'b0;
 
-        rst = 1'b0;
-        #100;
+        // 2. Idle pasca-reset (t = 150..250 ns)
+        @(posedge clk_sys); // t = 250 ns: mulai Transaksi 1 (masuk ST_START)
+        state <= ST_START;
 
-        // 2. Transaksi 1: Sukses dengan ACK (sda_sample = 0)
-        state = ST_START; // busy langsung naik ke 1
-        #100;
+        // 3. Transaksi 1: Sukses ACK + uji negatif ST_ADDR & ST_STOP (t = 250..1150 ns)
+        @(posedge clk_sys); // t = 350 ns: masuk ST_ADDR (bit_done = 0 dulu)
+        state      <= ST_ADDR;
+        bit_done   <= 1'b0;
+        sda_sample <= 1'b1;
 
-        state      = ST_ADDR_ACK;
-        sda_sample = 1'b0; // ACK
-        bit_done   = 1'b1;
-        #100;
-        bit_done   = 1'b0;
-        #100;
+        @(posedge clk_sys); // t = 450 ns: akhir bit ST_ADDR (bit_done = 1, sda_sample = 1)
+        bit_done <= 1'b1;
 
-        // Selesai di ST_STOP -> done harus aktif 1 siklus clock saat bit_done = 1
-        state    = ST_STOP;
-        bit_done = 1'b1;
-        #100;
-        bit_done = 1'b0;
-        state    = ST_IDLE; // busy turun ke 0, done otomatis turun ke 0
-        #200;
+        @(posedge clk_sys); // t = 550 ns: ST_ADDR diabaikan, masuk ST_ADDR_ACK (ACK = 0, bit_done = 0)
+        state      <= ST_ADDR_ACK;
+        bit_done   <= 1'b0;
+        sda_sample <= 1'b0;
 
-        // 3. Transaksi 2: Terjadi NACK di ST_WRITE_ACK (sda_sample = 1)
-        state = ST_START;
-        #100;
+        @(posedge clk_sys); // t = 650 ns: akhir bit ST_ADDR_ACK (bit_done = 1, ACK = 0)
+        bit_done <= 1'b1;
 
-        state      = ST_WRITE_ACK;
-        sda_sample = 1'b1; // NACK!
-        bit_done   = 1'b1;
-        #100; // Rising edge t=1050 ns -> ack_error naik ke 1
-        bit_done   = 1'b0;
-        #100;
+        @(posedge clk_sys); // t = 750 ns: ACK valid, masuk ST_STOP (bit_done = 0)
+        state    <= ST_STOP;
+        bit_done <= 1'b0;
 
-        state    = ST_STOP;
-        bit_done = 1'b1;
-        #100;
-        bit_done = 1'b0;
-        state    = ST_IDLE; // ack_error harus tetap bertahan (sticky = 1) di ST_IDLE
-        #200;
+        @(posedge clk_sys); // t = 850 ns: akhir bit ST_STOP (bit_done = 1)
+        bit_done <= 1'b1;
 
-        // 4. Transaksi 3 dimulai (ST_START) -> ack_error harus otomatis dibersihkan ke 0
-        state = ST_START;
-        #200;
+        @(posedge clk_sys); // t = 950 ns: done naik ke 1 bersamaan masuk ST_IDLE (busy = 0)
+        state    <= ST_IDLE;
+        bit_done <= 1'b0;
+
+        @(posedge clk_sys); // t = 1050 ns: done otomatis turun ke 0 (pulsa 1 siklus)
+        @(posedge clk_sys); // t = 1150 ns: mulai Transaksi 2 (masuk ST_START)
+        state <= ST_START;
+
+        // 4. Transaksi 2: NACK di ST_ADDR_ACK & ack_error sticky (t = 1150..1850 ns)
+        @(posedge clk_sys); // t = 1250 ns: masuk ST_ADDR_ACK dengan NACK (1), bit_done = 0
+        state      <= ST_ADDR_ACK;
+        bit_done   <= 1'b0;
+        sda_sample <= 1'b1;
+
+        @(posedge clk_sys); // t = 1350 ns: akhir bit ST_ADDR_ACK (bit_done = 1)
+        bit_done <= 1'b1;
+
+        @(posedge clk_sys); // t = 1450 ns: NACK terkunci -> ack_error naik ke 1, masuk ST_STOP
+        state      <= ST_STOP;
+        bit_done   <= 1'b0;
+        sda_sample <= 1'b0;
+
+        @(posedge clk_sys); // t = 1550 ns: akhir bit ST_STOP (bit_done = 1), ack_error bertahan 1
+        bit_done <= 1'b1;
+
+        @(posedge clk_sys); // t = 1650 ns: done naik ke 1 bersamaan ST_IDLE (busy = 0), ack_error sticky 1
+        state    <= ST_IDLE;
+        bit_done <= 1'b0;
+
+        @(posedge clk_sys); // t = 1750 ns: done turun ke 0, ack_error tetap 1
+        @(posedge clk_sys); // t = 1850 ns: mulai Transaksi 3 (masuk ST_START)
+        state <= ST_START;
+
+        // 5. Transaksi 3: Auto-clear ST_START (2 siklus), NACK ST_WRITE_ACK (2 siklus), & prioritas reset
+        @(posedge clk_sys); // t = 1950 ns: ack_error bersih 1 -> 0 saat masih di ST_START
+        @(posedge clk_sys); // t = 2050 ns: masuk ST_WRITE_ACK dengan NACK (1), bit_done = 0
+        state      <= ST_WRITE_ACK;
+        bit_done   <= 1'b0;
+        sda_sample <= 1'b1;
+
+        @(posedge clk_sys); // t = 2150 ns: akhir bit ST_WRITE_ACK (bit_done = 1)
+        bit_done <= 1'b1;
+
+        @(posedge clk_sys); // t = 2250 ns: NACK di ST_WRITE_ACK -> ack_error naik ke 1, masuk ST_STOP
+        state      <= ST_STOP;
+        bit_done   <= 1'b0;
+        sda_sample <= 1'b0;
+
+        @(posedge clk_sys); // t = 2350 ns: aktifkan rst = 1 bersamaan akhir ST_STOP (bit_done = 1)
+        rst      <= 1'b1;
+        bit_done <= 1'b1;
+
+        @(posedge clk_sys); // t = 2450 ns: prioritas reset -> ack_error -> 0, done ditahan 0; sinyal hulu tereset
+        state      <= ST_IDLE;
+        bit_done   <= 1'b0;
+        sda_sample <= 1'b1;
+
+        @(posedge clk_sys); // t = 2550 ns: akhir simulasi
 
         $finish;
     end

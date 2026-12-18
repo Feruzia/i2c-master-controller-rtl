@@ -2,12 +2,13 @@
 
 module tb_sda_oe_gen;
 
-    // Parameter state untuk stimulus
+    // Parameter 9 state FSM kanonis
     localparam [3:0] ST_IDLE      = 4'd0;
     localparam [3:0] ST_START     = 4'd1;
     localparam [3:0] ST_ADDR      = 4'd2;
     localparam [3:0] ST_ADDR_ACK  = 4'd3;
     localparam [3:0] ST_WRITE     = 4'd4;
+    localparam [3:0] ST_WRITE_ACK = 4'd5;
     localparam [3:0] ST_READ      = 4'd6;
     localparam [3:0] ST_READ_NACK = 4'd7;
     localparam [3:0] ST_STOP      = 4'd8;
@@ -31,15 +32,16 @@ module tb_sda_oe_gen;
         .sda_oe    (sda_oe)
     );
 
-    // Rekaman waveform VCD dan pemantauan otomatis
+    // Rekaman waveform VCD dan pemantauan konsol otomatis
     initial begin
+        $timeformat(-9, 0, "", 6);
         $dumpfile("tb_sda_oe_gen.vcd");
         $dumpvars(0, tb_sda_oe_gen);
         $monitor("t=%0t ns | state=%0d q_step=%0d shift_reg[7]=%b | sda_oe=%b (SDA_bus=%b)",
                  $time, state, q_step, shift_reg[7], sda_oe, sda_bus_sim);
     end
 
-    // Task bantu untuk menyapu q_step dari 0 ke 3 pada suatu state
+    // Task bantu untuk menyapu indeks q_step dari 0 ke 3 pada suatu state
     task sweep_q_step;
         input [3:0] target_state;
         integer q;
@@ -52,34 +54,48 @@ module tb_sda_oe_gen;
         end
     endtask
 
-    // Skenario stimulus pengujian seluruh cabang FC-13
+    // Skenario stimulus pengujian seluruh 9 state dan polaritas MSB FC-13
     initial begin
-        shift_reg = 8'h80; // MSB = 1
-
-        // 1. Uji ST_IDLE -> sda_oe selalu 0 (SDA_bus = 1)
+        // 1. Uji negatif ST_IDLE (MSB = 0) -> sda_oe selalu 0 (SDA_bus = 1,1,1,1)
+        shift_reg = 8'b0000_0000;
         sweep_q_step(ST_IDLE);
 
-        // 2. Uji ST_START -> sda_oe = 1 saat q_step != 0 (SDA_bus: 1,0,0,0)
+        // 2. Uji ST_START -> sda_oe = 1 saat q_step != 0 (SDA_bus = 1,0,0,0)
         sweep_q_step(ST_START);
 
-        // 3. Uji ST_ADDR dengan MSB = 1 -> sda_oe = 0 (SDA_bus = 1)
+        // 3. Uji ST_ADDR dengan MSB = 1 -> sda_oe = 0 (SDA_bus = 1,1,1,1)
         shift_reg = 8'b1000_0000;
         sweep_q_step(ST_ADDR);
 
-        // 4. Uji ST_WRITE dengan MSB = 0 -> sda_oe = 1 (SDA_bus = 0)
+        // 4. Uji ST_ADDR dengan MSB = 0 -> sda_oe = 1 (SDA_bus = 0,0,0,0)
+        shift_reg = 8'b0111_1111;
+        sweep_q_step(ST_ADDR);
+
+        // 5. Uji negatif ST_ADDR_ACK (MSB = 0) -> master melepas SDA, sda_oe = 0 (SDA_bus = 1,1,1,1)
+        shift_reg = 8'b0000_0000;
+        sweep_q_step(ST_ADDR_ACK);
+
+        // 6. Uji ST_WRITE dengan MSB = 0 -> sda_oe = 1 (SDA_bus = 0,0,0,0)
         shift_reg = 8'b0111_1111;
         sweep_q_step(ST_WRITE);
 
-        // 5. Uji ST_ADDR_ACK, ST_READ, dan ST_READ_NACK -> master melepas SDA (sda_oe = 0)
-        state = ST_ADDR_ACK;  q_step = 2'd2; #100;
-        state = ST_READ;      q_step = 2'd2; #100;
-        state = ST_READ_NACK; q_step = 2'd2; #100;
+        // 7. Uji ST_WRITE dengan MSB = 1 -> sda_oe = 0 (SDA_bus = 1,1,1,1)
+        shift_reg = 8'b1000_0000;
+        sweep_q_step(ST_WRITE);
 
-        // 6. Uji ST_STOP -> sda_oe = 1 saat q_step != 3 (SDA_bus: 0,0,0,1)
+        // 8. Uji negatif ST_WRITE_ACK, ST_READ, dan ST_READ_NACK (MSB = 0) -> sda_oe selalu 0 (SDA_bus = 1)
+        shift_reg = 8'b0000_0000;
+        sweep_q_step(ST_WRITE_ACK);
+        sweep_q_step(ST_READ);
+        sweep_q_step(ST_READ_NACK);
+
+        // 9. Uji ST_STOP -> sda_oe = 1 saat q_step != 3 (SDA_bus = 0,0,0,1)
         sweep_q_step(ST_STOP);
 
-        // 7. Kembali ke ST_IDLE
-        sweep_q_step(ST_IDLE);
+        // 10. Kembali ke ST_IDLE dengan q_step = 0 (kondisi pencacah berhenti) -> sda_oe = 0 (SDA_bus = 1)
+        state  = ST_IDLE;
+        q_step = 2'd0;
+        #100;
 
         $finish;
     end

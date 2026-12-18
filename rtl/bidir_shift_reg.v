@@ -7,7 +7,7 @@ module bidir_shift_reg (
     input  wire [1:0] q_step,     // Indeks kuartal fase bit (0..3)
     input  wire [4:0] clk_cnt,    // Pencacah siklus dalam 1 kuartal (0..24)
     input  wire [2:0] bit_cnt,    // Indeks bit mundur (7..0)
-    input  wire       bit_done,   // Penanda akhir 1 periode bit
+    input  wire       bit_done,   // Strobe penanda akhir 1 periode bit
     input  wire [7:0] frame_mux,  // Byte paralel dari Modul 6
     input  wire       sda_sample, // Bit hasil sampling SDA saat mode Read
     output reg  [7:0] shift_reg   // Register geser 8-bit (MSB = shift_reg[7])
@@ -25,7 +25,7 @@ module bidir_shift_reg (
         end else if (((state == ST_ADDR) || (state == ST_WRITE)) &&
                      (q_step == 2'd0) && (clk_cnt == 5'd0) && (bit_cnt == 3'd7)) begin
             shift_reg <= frame_mux;
-        end else if (bit_done && (bit_cnt != 3'd7) &&
+        end else if (bit_done && (bit_cnt != 3'd0) &&
                      ((state == ST_ADDR) || (state == ST_WRITE) || (state == ST_READ))) begin
             if (state == ST_READ) begin
                 shift_reg <= {shift_reg[6:0], sda_sample};

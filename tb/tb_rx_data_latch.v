@@ -37,69 +37,84 @@ module tb_rx_data_latch;
         forever #50 clk_sys = ~clk_sys;
     end
 
-    // Rekaman waveform VCD dan pemantauan otomatis
+    // Rekaman waveform VCD dan pemantauan konsol otomatis (format biner)
     initial begin
+        $timeformat(-9, 0, "", 6);
         $dumpfile("tb_rx_data_latch.vcd");
         $dumpvars(0, tb_rx_data_latch);
-        $monitor("t=%0t ns | rst=%b state=%0d byte_done=%b shift_reg=0x%02h sda_sample=%b | rx_data=0x%02h",
+        $monitor("t=%0t ns | rst=%b state=%0d byte_done=%b shift_reg=%08b sda_sample=%b | rx_data=%08b",
                  $time, rst, state, byte_done, shift_reg, sda_sample, rx_data);
     end
 
-    // Skenario stimulus pengujian
+    // Skenario stimulus pengujian (perubahan sinyal tepat pada falling edge clk_sys)
     initial begin
-        // 1. Fase Reset Awal (t = 0 ns s.d. 200 ns)
+        // 1. Fase Reset Awal (t = 0..200 ns) -> Ekspektasi rx_data = 00000000
         rst        = 1'b1;
         state      = ST_IDLE;
         byte_done  = 1'b0;
-        shift_reg  = 8'hFF;
+        shift_reg  = 8'b1111_1111;
         sda_sample = 1'b1;
         #200;
 
+        // 2. Lepas reset di ST_IDLE (t = 200..300 ns) -> Ekspektasi tetap 00000000
         rst = 1'b0;
         #100;
 
-        // 2. Uji byte_done aktif saat state bukan ST_READ (misal ST_ADDR dan ST_WRITE)
-        // Ekspektasi: rx_data tetap 0x00
+        // 3. Uji negatif state: byte_done = 1 di ST_ADDR (t = 300..400 ns) -> Ekspektasi tetap 00000000
         state     = ST_ADDR;
         byte_done = 1'b1;
         #100;
-        byte_done = 1'b0;
-        #100;
 
+        // 4. Uji negatif state: byte_done = 1 di ST_WRITE (t = 400..500 ns) -> Ekspektasi tetap 00000000
         state     = ST_WRITE;
         byte_done = 1'b1;
         #100;
-        byte_done = 1'b0;
-        #100;
 
-        // 3. Masuk ST_READ saat byte_done masih 0 (bit ke-1 s.d. bit ke-7 sedang masuk)
-        // Ekspektasi: rx_data tetap 0x00
+        // 5. Uji negatif strobe: ST_READ saat byte_done = 0 (t = 500..600 ns) -> Ekspektasi tetap 00000000
         state      = ST_READ;
-        shift_reg  = 8'b0101_0011; // 7 bit terbawah = 7'b101_0011
-        sda_sample = 1'b0;         // Bit LSB ke-8 = 0 -> gabungan = 8'b1010_0110 = 0xA6
+        byte_done  = 1'b0;
+        shift_reg  = 8'b0101_0011; // shift_reg[6:0] = 1010011
+        sda_sample = 1'b0;         // gabungan = 10100110
         #100;
 
-        // 4. Akhir bit ke-8 di ST_READ (byte_done = 1)
-        // Ekspektasi: Pada rising edge t=850 ns, rx_data mengunci nilai 0xA6
+        // 6. Penguncian 1 di ST_READ dengan sda_sample = 0 (t = 600..800 ns) -> Ekspektasi 10100110 lalu tahan
         byte_done = 1'b1;
         #100;
         byte_done = 1'b0;
         #100;
 
-        // 5. Pindah ke ST_READ_NACK lalu ST_IDLE dan ubah shift_reg menjadi 0x00
-        // Ekspektasi: rx_data tetap mempertahankan 0xA6 untuk dibaca host
+        // 7. Tahan data di ST_READ_NACK lalu ST_IDLE saat input berubah (t = 800..1000 ns) -> Ekspektasi tetap 10100110
         state      = ST_READ_NACK;
-        shift_reg  = 8'h00;
+        shift_reg  = 8'b0000_0000;
         sda_sample = 1'b1;
-        #200;
-
+        #100;
         state = ST_IDLE;
-        #200;
+        #100;
 
-        // 6. Uji reset sinkron kembali ke 0x00
-        rst = 1'b1;
-        #200;
+        // 8. Penguncian 2 (overwrite) di ST_READ dengan shift_reg[7] = 1 dan sda_sample = 1 (t = 1000..1200 ns)
+        // shift_reg = 10110100 -> shift_reg[7]=1 dibuang, shift_reg[6:0]=0110100, LSB=1 -> Ekspektasi 01101001
+        state      = ST_READ;
+        shift_reg  = 8'b1011_0100;
+        sda_sample = 1'b1;
+        byte_done  = 1'b1;
+        #100;
+        byte_done  = 1'b0;
+        #100;
+        
+        // 9. Uji prioritas reset saat syarat penguncian aktif (t = 1200..1300 ns),
+        //    lalu representasikan input modul hulu yang ikut tereset (t = 1300..1400 ns)
+        rst        = 1'b1;
+        state      = ST_READ;
+        byte_done  = 1'b1;
+        shift_reg  = 8'b1111_1111;
+        sda_sample = 1'b1;
+        #100;
 
+        state      = ST_IDLE;
+        byte_done  = 1'b0;
+        shift_reg  = 8'b0000_0000;
+        sda_sample = 1'b1;
+        #100;
         $finish;
     end
 

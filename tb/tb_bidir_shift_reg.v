@@ -42,87 +42,135 @@ module tb_bidir_shift_reg;
         forever #50 clk_sys = ~clk_sys;
     end
 
-    // Rekaman waveform VCD dan pemantauan otomatis
+    // Rekaman waveform VCD dan pemantauan konsol otomatis (format biner)
     initial begin
+        $timeformat(-9, 0, "", 6);
         $dumpfile("tb_bidir_shift_reg.vcd");
         $dumpvars(0, tb_bidir_shift_reg);
-        $monitor("t=%0t ns | rst=%b state=%0d bit_cnt=%0d bit_done=%b | shift_reg=0x%02h (MSB=%b)",
-                 $time, rst, state, bit_cnt, bit_done, shift_reg, shift_reg[7]);
+        $monitor("t=%0t ns | rst=%b state=%0d q=%0d cnt=%0d bit_cnt=%0d bit_done=%b sda_sample=%b | shift_reg=%08b (MSB=%b)",
+                 $time, rst, state, q_step, clk_cnt, bit_cnt, bit_done, sda_sample, shift_reg, shift_reg[7]);
     end
 
-    // Skenario stimulus pengujian
+    // Skenario stimulus pengujian (perubahan sinyal tepat pada falling edge clk_sys)
     initial begin
-        // 1. Fase Reset Awal
+        // 1. Reset awal (t = 0..200 ns) -> Ekspektasi 00000000
         rst        = 1'b1;
         state      = ST_IDLE;
         q_step     = 2'd0;
         clk_cnt    = 5'd0;
         bit_cnt    = 3'd7;
         bit_done   = 1'b0;
-        frame_mux  = 8'hA5; // 8'b1010_0101
+        frame_mux  = 8'b1010_0101;
         sda_sample = 1'b0;
         #200;
 
+        // 2. Lepas reset di ST_IDLE (t = 200..300 ns) -> Ekspektasi tetap 00000000
         rst = 1'b0;
         #100;
 
-        // =====================================================================
-        // 2. SKENARIO A: Parallel Load & Shift-Left Transmit (ST_ADDR)
-        // =====================================================================
-        // Muat paralel frame_mux = 8'hA5 saat q_step=0, clk_cnt=0, bit_cnt=7
-        state   = ST_ADDR;
-        q_step  = 2'd0;
-        clk_cnt = 5'd0;
-        bit_cnt = 3'd7;
-        #100; // Rising edge t=350 ns -> shift_reg menjadi 0xA5
+        // 3. ST_ADDR: Parallel Load (t = 300..400 ns) -> Ekspektasi 10100101
+        state = ST_ADDR;
+        #100;
 
-        // Simulasikan akhir bit ke-7 (bit_cnt masih 7 saat bit_done=1)
-        // Ekspektasi: tidak menggeser karena bit_cnt == 7
+        // 4. ST_ADDR: Uji negatif Parallel Load saat clk_cnt = 1 (t = 400..500 ns) -> Ekspektasi tetap 10100101
+        clk_cnt   = 5'd1;
+        frame_mux = 8'b1111_0000;
+        #100;
+
+        // 5. ST_ADDR: Shift-left batas atas (bit_cnt=7) & batas bawah aktif (bit_cnt=1) (t = 500..900 ns)
+        // Ekspektasi: 10100101 -> 01001010 -> 10010100
         q_step   = 2'd3;
         clk_cnt  = 5'd24;
+        bit_cnt  = 3'd7;
         bit_done = 1'b1;
         #100;
         bit_done = 1'b0;
         #100;
 
-        // Geser keluar sisa bit (bit_cnt = 6, 5, 4) -> 0xA5 << 1 = 0x4A, 0x94, 0x28
-        bit_cnt  = 3'd6;
+        bit_cnt  = 3'd1;
         bit_done = 1'b1;
         #100;
         bit_done = 1'b0;
         #100;
 
-        bit_cnt  = 3'd5;
+        // 6. ST_ADDR: Batas akhir bit_cnt = 0 dengan bit_done = 1 (t = 900..1100 ns) -> Ekspektasi tetap 10010100
+        bit_cnt  = 3'd0;
         bit_done = 1'b1;
         #100;
         bit_done = 1'b0;
         #100;
 
-        bit_cnt  = 3'd4;
+        // 7. ST_WRITE: Parallel Load (t = 1100..1200 ns) -> Ekspektasi 00111100
+        state     = ST_WRITE;
+        q_step    = 2'd0;
+        clk_cnt   = 5'd0;
+        bit_cnt   = 3'd7;
+        frame_mux = 8'b0011_1100;
+        #100;
+
+        // 8. ST_WRITE: Shift-left (bit_cnt=7) lalu batas akhir (bit_cnt=0) (t = 1200..1600 ns)
+        // Ekspektasi: 00111100 -> 01111000, lalu tetap 01111000
+        q_step   = 2'd3;
+        clk_cnt  = 5'd24;
+        bit_cnt  = 3'd7;
         bit_done = 1'b1;
         #100;
         bit_done = 1'b0;
         #100;
 
-        // =====================================================================
-        // 3. SKENARIO B: Shift-Left Receive (ST_READ)
-        // =====================================================================
-        // Reset dulu ke 0x00 sebelum uji masuk serial
+        bit_cnt  = 3'd0;
+        bit_done = 1'b1;
+        #100;
+        bit_done = 1'b0;
+        #100;
+
+        // 9. Reset sinkron di tengah operasi (t = 1600..1700 ns) -> Ekspektasi 00000000
         rst = 1'b1;
         #100;
-        rst = 1'b0;
 
-        state   = ST_READ;
-        bit_cnt = 3'd6;
+        // 10. ST_READ: Uji negatif Parallel Load saat q=0, cnt=0, bit_cnt=7 (t = 1700..1800 ns) -> Ekspektasi tetap 00000000
+        rst       = 1'b0;
+        state     = ST_READ;
+        q_step    = 2'd0;
+        clk_cnt   = 5'd0;
+        bit_cnt   = 3'd7;
+        frame_mux = 8'b1111_1111;
+        #100;
 
-        // Masukkan 4 bit serial: 1, 0, 1, 1 -> harus terbentuk nibble 4'b1011 (0x0B)
-        sda_sample = 1'b1; bit_done = 1'b1; #100; bit_done = 1'b0; #100;
-        bit_cnt = 3'd5;
-        sda_sample = 1'b0; bit_done = 1'b1; #100; bit_done = 1'b0; #100;
-        bit_cnt = 3'd4;
-        sda_sample = 1'b1; bit_done = 1'b1; #100; bit_done = 1'b0; #100;
-        bit_cnt = 3'd3;
-        sda_sample = 1'b1; bit_done = 1'b1; #100; bit_done = 1'b0; #100;
+        // 11. ST_READ: Shift-left masuk pada bit_cnt=7 (sda_sample=1) & bit_cnt=1 (sda_sample=0) (t = 1800..2200 ns)
+        // Ekspektasi: 00000000 -> 00000001 -> 00000010
+        q_step     = 2'd3;
+        clk_cnt    = 5'd24;
+        bit_cnt    = 3'd7;
+        sda_sample = 1'b1;
+        bit_done   = 1'b1;
+        #100;
+        bit_done   = 1'b0;
+        #100;
+
+        bit_cnt    = 3'd1;
+        sda_sample = 1'b0;
+        bit_done   = 1'b1;
+        #100;
+        bit_done   = 1'b0;
+        #100;
+
+        // 12. ST_READ: Batas akhir bit_cnt = 0 dengan bit_done = 1 (t = 2200..2400 ns) -> Ekspektasi tetap 00000010
+        bit_cnt    = 3'd0;
+        sda_sample = 1'b1;
+        bit_done   = 1'b1;
+        #100;
+        bit_done   = 1'b0;
+        #100;
+
+        // 13. ST_IDLE: Kondisi tahan di luar state aktif meski bit_done = 1 (t = 2400..2600 ns) -> Ekspektasi tetap 00000010
+        state      = ST_IDLE;
+        bit_cnt    = 3'd4;
+        sda_sample = 1'b1;
+        bit_done   = 1'b1;
+        #100;
+        bit_done   = 1'b0;
+        #100;
 
         $finish;
     end
