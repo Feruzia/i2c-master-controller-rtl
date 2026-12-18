@@ -1,6 +1,6 @@
 <mxfile host="app.diagrams.net" agent="Mozilla/5.0">
   <diagram id="fsm-i2c-controller-9state" name="FSM I2C Controller (9 State)">
-    <mxGraphModel dx="770" dy="805" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="1420" math="0" shadow="0">
+    <mxGraphModel dx="640" dy="324" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="1420" math="0" shadow="0">
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
@@ -40,7 +40,7 @@
         <mxCell id="RESET_DOT" parent="1" style="ellipse;whiteSpace=wrap;html=1;aspect=fixed;fillColor=#111111;strokeColor=#111111;" value="" vertex="1">
           <mxGeometry height="12" width="12" x="595" y="142" as="geometry" />
         </mxCell>
-        <mxCell id="edge_reset" edge="1" parent="1" source="RESET_DOT" style="html=1;strokeColor=#111111;strokeWidth=1.6;endArrow=block;endFill=1;fontFamily=Helvetica;fontSize=11;fontColor=#111111;labelBackgroundColor=#FFFFFF;curved=1;entryX=0.03;entryY=0.28;entryDx=0;entryDy=0;" target="ST_IDLE" value="rst_n == 1">
+        <mxCell id="edge_reset" edge="1" parent="1" source="RESET_DOT" style="html=1;strokeColor=#111111;strokeWidth=1.6;endArrow=block;endFill=1;fontFamily=Helvetica;fontSize=11;fontColor=#111111;labelBackgroundColor=#FFFFFF;curved=1;entryX=0.03;entryY=0.28;entryDx=0;entryDy=0;" target="ST_IDLE" value="rst == 1">
           <mxGeometry relative="1" x="-0.0762" y="-2" as="geometry">
             <mxPoint as="offset" />
             <Array as="points">

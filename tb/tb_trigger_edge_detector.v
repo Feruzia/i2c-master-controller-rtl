@@ -33,7 +33,7 @@ module tb_trigger_edge_detector;
                  $time, rst, start, uut.start_d, start_pulse);
     end
 
-    // Skenario stimulus pengujian (perubahan sinyal tepat pada falling edge clk_sys)
+    // Skenario stimulus pengujian (seluruh perubahan sinyal tepat pada falling edge clk_sys)
     initial begin
         // 1. Fase Reset Awal (t = 0 ns s.d. 200 ns)
         rst   = 1'b1;
@@ -53,15 +53,16 @@ module tb_trigger_edge_detector;
         start = 1'b0;
         #200;
 
-        // 5. Pemicu kedua singkat selama 1 siklus clock (t = 900 ns s.d. 1000 ns)
+        // 5. Pemicu kedua singkat selama 1 siklus clock (t = 900 ns s.d. 1200 ns)
         start = 1'b1;
         #100;
         start = 1'b0;
         #200;
 
-        // 6. Uji reset sinkron saat sinyal start masih HIGH (t = 1200 ns s.d. 1550 ns)
+        // 6. Uji reset sinkron saat sinyal start masih HIGH (t = 1200 ns s.d. 1500 ns)
+        // start naik pada t = 1200 ns, rst naik tepat pada falling edge t = 1300 ns
         start = 1'b1;
-        #150;
+        #100;
         rst = 1'b1;
         #200;
 
