@@ -1,0 +1,129 @@
+RINGKASAN LAPORAN TAHAP 7: PRA-INTEGRASI
+(RTL LINTING, PRA-SINTESIS, DAN AUDIT INTERKONEKSI)
+========================================================================
+
+Tahap pra-integrasi bertujuan memverifikasi kualitas statis kode RTL,
+memastikan kesiapan sintesis pada target teknologi PDK Sky130A, serta
+memvalidasi kesesuaian pemetaan sinyal internal pada seluruh 13
+sub-modul I2C Master Controller sebelum digabungkan ke dalam modul
+utama (top-level). Seluruh pengujian dijalankan pada lingkungan Linux
+menggunakan berkas daftar rtl_list.f yang mencakup 13 berkas RTL
+(trigger_edge_detector.v hingga sda_oe_gen.v).
+
+
+1. PENGUJIAN LINTING STATIS (VERILATOR 5.018)
+------------------------------------------------------------------------
+Perintah yang dijalankan:
+  verilator --lint-only -Wall -Wno-UNUSEDSIGNAL <file_rtl>
+
+Hasil Pemeriksaan:
+- Seluruh 13 modul RTL lulus pemeriksaan statis dengan 0 error dan
+  0 warning kritis.
+- Tidak ditemukan indikasi inferred latch, ketidakcocokan lebar bit
+  (width mismatch), kesalahan pemakaian blocking/non-blocking
+  assignment, maupun sinyal implisit pada seluruh blok kombinasional
+  dan sekuensial.
+- Peringatan UNUSEDSIGNAL dinonaktifkan secara selektif karena terdapat
+  dua bit masukan yang memang tidak digunakan sesuai rancangan bus
+  8-bit seragam:
+  a. shift_reg[7] pada rx_data_latch.v (Modul 10), karena register
+     keluaran hanya menggabungkan {shift_reg[6:0], sda_sample}.
+  b. shift_reg[6:0] pada sda_oe_gen.v (Modul 13), karena penggerak SDA
+     hanya membaca bit MSB (~shift_reg[7]).
+
+
+2. PENGUJIAN PRA-SINTESIS DAN STRUKTURAL (YOSYS 0.46)
+------------------------------------------------------------------------
+Perintah yang dijalankan:
+  yosys -p "read_verilog <13_file_rtl>; proc; opt_clean; check -assert"
+
+Ringkasan Hasil Log Yosys:
+- read_verilog (Tahap 1 - 13)
+  Hasil : 13 modul selesai diparsing ke RTLIL tanpa error.
+  Arti  : Sintaks Verilog-2005 valid untuk seluruh berkas RTL.
+
+- PROC_RMDEAD
+  Hasil : Removed a total of 0 dead cases, semua rule berstatus
+          full_case.
+  Arti  : Tidak ada cabang logika mati (unreachable branch) dan seluruh
+          percabangan if/else serta case sudah lengkap.
+
+- PROC_PRUNE
+  Hasil : Removed 11 redundant assignments, Promoted 4 assignments.
+  Arti  : Penugasan penahan nilai eksplisit (else reg <= reg;)
+          disederhanakan otomatis menjadi retensi alami Flip-Flop.
+
+- PROC_ARST
+  Hasil : Tidak terdeteksi asynchronous reset.
+  Arti  : Mengonfirmasi seluruh register memakai reset sinkron
+          aktif-tinggi (rst) pada rising edge clk_sys.
+
+- PROC_DLATCH
+  Hasil : No latch inferred pada sda_oe, scl_oe, frame_mux, dan
+          next_state.
+  Arti  : 0 inferred latch pada seluruh blok kombinasional always @(*).
+
+- PROC_DFF
+  Hasil : Terbentuk 15 sel $dff (positive edge clock).
+  Arti  : Terbentuk tepat 15 register sinkron (total 52 Flip-Flop) pada
+          10 modul sekuensial, serta 0 Flip-Flop pada 3 modul
+          kombinasional (tx_frame_mux, scl_oe_gen, sda_oe_gen).
+
+- OPT_CLEAN
+  Hasil : Removed 3 unused cells and 114 unused wires.
+  Arti  : Pembersihan normal sinyal dan sel sementara hasil elaborasi
+          internal.
+
+- CHECK -assert
+  Hasil : Found and reported 0 problems.
+  Arti  : Lolos uji integritas struktural tanpa combinational loop,
+          sinyal multi-driven, atau konflik koneksi.
+
+Rincian 15 Register (52 Flip-Flop) Hasil Elaborasi PROC_DFF:
+- Blok Pengondisian & Penguncian Masukan (19 FF):
+  start_d (1-bit), sda_sync_0 (1-bit), sda_sync_1 (1-bit),
+  addr_reg (7-bit), rw_reg (1-bit), tx_data_reg (8-bit).
+- Blok Pewaktu & Kendali Utama (14 FF):
+  clk_cnt (5-bit), q_step (2-bit), state (4-bit), bit_cnt (3-bit).
+- Blok Jalur Data (17 FF):
+  shift_reg (8-bit), sda_sample (1-bit), rx_data (8-bit).
+- Blok Status Host (2 FF):
+  ack_error (1-bit), done (1-bit).
+
+
+3. AUDIT PETA INTERKONEKSI ANTAR-MODUL
+------------------------------------------------------------------------
+Seluruh 14 sinyal internal antar-modul telah diaudit dan terkonfirmasi
+memiliki tepat satu modul sumber (driver), minimal satu modul tujuan
+(load), serta lebar bit yang seragam:
+
+Sinyal Internal   Lebar   Sumber (Driver)              Tujuan (Load)
+------------------------------------------------------------------------
+start_pulse       1-bit   M1 (trigger_edge_detector)   M5
+sda_sync_1        1-bit   M2 (input_sync_2ff)          M5, M9
+addr_reg          [6:0]   M3 (tx_input_latch)          M6
+rw_reg            1-bit   M3 (tx_input_latch)          M5, M6
+tx_data_reg       [7:0]   M3 (tx_input_latch)          M6
+clk_cnt           [4:0]   M4 (baud_quarter_cnt)        M3, M7, M9
+q_step            [1:0]   M4 (baud_quarter_cnt)        M3, M7, M9, M12, M13
+bit_done          1-bit   M4 (baud_quarter_cnt)        M5, M7, M8, M11
+state             [3:0]   M5 (i2c_ctrl_fsm)            M3, M4, M6, M7, M8,
+                                                       M9, M10, M11, M12, M13
+frame_mux         [7:0]   M6 (tx_frame_mux)            M7
+shift_reg         [7:0]   M7 (bidir_shift_reg)         M10, M13
+bit_cnt           [2:0]   M8 (bit_byte_cnt)            M7
+byte_done         1-bit   M8 (bit_byte_cnt)            M5, M10
+sda_sample        1-bit   M9 (sda_sampler)             M5, M7, M10, M11
+
+Pemetaan Antarmuka Eksternal Core ASIC (PDK Sky130A):
+- Masukan  : clk_sys, rst, start, addr[6:0], rw, tx_data[7:0], sda_in.
+- Keluaran : rx_data[7:0], busy, ack_error, done, scl_oe, sda_oe.
+  (Jalur open-drain dipisahkan dari tri-state buffer pada pad ring).
+
+
+4. KESIMPULAN
+------------------------------------------------------------------------
+Berdasarkan seluruh hasil pemeriksaan Verilator, Yosys, dan audit
+interkoneksi di atas, seluruh 13 modul RTL dinyatakan bersih dari
+kesalahan sintaks, bebas latch, sinkron secara penuh, dan siap masuk
+ke Tahap 8 untuk integrasi ke dalam berkas i2c_master_top.v.
