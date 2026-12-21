@@ -1,0 +1,76 @@
+================================================================================
+RINGKASAN LAPORAN TAHAP 8: INTEGRASI TOP-LEVEL (i2c_master_top.v)
+Proyek  : I2C Master Controller RTL (Target ASIC Sky130A)
+================================================================================
+
+1. TUJUAN TAHAP 8
+-----------------
+Mengintegrasikan seluruh 13 sub-modul RTL yang telah lulus unit test dan audit
+Tahap 7 ke dalam satu modul induk (rtl/i2c_master_top.v) menggunakan pendekatan
+structural Verilog, kemudian memverifikasi keutuhan koneksi lintas-modul secara
+statis menggunakan Verilator, Yosys, dan Elaborated Design Vivado sebelum masuk
+ke tahap verifikasi sistem penuh (Tahap 9).
+
+
+2. HASIL PELAKSANAAN PER LANGKAH
+--------------------------------
+[Langkah 8.1 - Audit Deklarasi Port 13 Sub-Modul]
+- Dilakukan pemeriksaan header modul (nama port, arah, dan lebar bit) pada
+  seluruh 13 berkas di direktori rtl/*.v.
+- Hasil: 100% cocok dengan peta interkoneksi arsitektur tanpa ada perbedaan nama
+  sinyal maupun lebar bit.
+
+[Langkah 8.2 - Pembuatan rtl/i2c_master_top.v]
+- Dibuat modul induk i2c_master_top secara murni struktural (tanpa blok always
+  atau logika tambahan di luar sub-modul).
+- Antarmuka eksternal: 13 port (total 33 bit), terdiri atas:
+  * Clock & Reset : clk_sys, rst
+  * Host          : start, addr[6:0], rw, tx_data[7:0], rx_data[7:0],
+                    busy, ack_error, done
+  * Bus I2C Core  : sda_in, scl_oe, sda_oe
+- Koneksi internal: 14 net (total 51 bit) yang menghubungkan 13 instansi
+  sub-modul (u_m01_edge_det hingga u_m13_sda_oe) secara paralel.
+- Berkas rtl_list.f diperbarui dengan menambahkan rtl/i2c_master_top.v.
+
+[Langkah 8.3 - Linting Hierarki Penuh (Verilator)]
+- Perintah:
+  verilator --lint-only -Wall -Wno-UNUSEDSIGNAL --top-module i2c_master_top rtl/*.v
+- Hasil: Bersih (0 warning, 0 error). Tidak ditemukan PINMISSING, width mismatch,
+  undriven net, maupun multi-driven net di seluruh hierarki 14 berkas RTL.
+
+[Langkah 8.4 - Elaborasi Hierarki dan Audit Register (Yosys 0.46)]
+- Perintah:
+  yosys -p "read_verilog rtl/*.v; hierarchy -check -top i2c_master_top; proc; opt_clean; check -assert; stat"
+- Hasil utama:
+  * Parsing       : 14 berkas RTL (1 top-level + 13 sub-modul) valid Verilog-2005.
+  * HIERARCHY     : Top module \i2c_master_top, 13 Used module,
+                    Removed 0 unused modules.
+  * PROC_RMDEAD   : 0 dead cases, seluruh switch bertanda full_case.
+  * PROC_ARST     : 0 asynchronous reset (seluruh register reset sinkron aktif-high).
+  * PROC_DLATCH   : No latch inferred (0 inferred latch pada seluruh blok kombinasional).
+  * PROC_DFF      : 15 sel $dff (total 52 Flip-Flop) pada 10 modul sekuensial,
+                    0 Flip-Flop pada 3 modul kombinasional dan i2c_master_top.
+  * CHECK         : Found and reported 0 problems (0 combinational loop,
+                    0 konflik driver).
+  * stat (top)    : 13 port (33 bit), 27 wire (84 bit), 13 sel instansi sub-modul.
+  * stat (total)  : 192 sel RTLIL generik, 15 $dff, 0 memori.
+
+[Inspeksi Visual - Vivado Elaborated Design]
+- Modul i2c_master_top ditetapkan sebagai Top Module pada Design Sources.
+- Skematik RTL menampilkan tepat 13 blok sub-modul terhubung utuh dari kiri ke
+  kanan (input conditioning -> control/timing/datapath -> output/bus drivers)
+  tanpa gerbang liar maupun pin mengambang.
+- Pemisahan 10 modul sekuensial (terhubung clk_sys & rst) dan 3 modul
+  kombinasional (tx_frame_mux, scl_oe_gen, sda_oe_gen) terkonfirmasi secara visual.
+- Peringatan duplikasi definisi tb_sda_sampler pada sim_1 telah dibersihkan.
+- Bukti visual skematik disimpan pada assets/i2c_master_top_vivado_schematic.png.
+
+
+3. KESIMPULAN DAN LANGKAH SELANJUTNYA
+-------------------------------------
+Tahap 8 (Integrasi Top-Level) dinyatakan selesai 100%. Rangkaian inti I2C Master
+Controller telah menyatu secara utuh, bersih dari error struktural maupun latch,
+dan siap memasuki Tahap 9 (Verifikasi Sistem Penuh) melalui pembuatan:
+1. tb/i2c_slave_model.v     (Model perilaku I2C Slave 7-bit)
+2. tb/tb_i2c_master_top.v   (Testbench sistem penuh dengan bus open-drain)
+================================================================================
