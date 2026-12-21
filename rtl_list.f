@@ -1,0 +1,13 @@
+rtl/trigger_edge_detector.v
+rtl/input_sync_2ff.v
+rtl/tx_input_latch.v
+rtl/baud_quarter_cnt.v
+rtl/i2c_ctrl_fsm.v
+rtl/tx_frame_mux.v
+rtl/bidir_shift_reg.v
+rtl/bit_byte_cnt.v
+rtl/sda_sampler.v
+rtl/rx_data_latch.v
+rtl/host_status_flags.v
+rtl/scl_oe_gen.v
+rtl/sda_oe_gen.v
