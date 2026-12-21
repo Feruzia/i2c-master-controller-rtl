@@ -11,3 +11,4 @@ rtl/rx_data_latch.v
 rtl/host_status_flags.v
 rtl/scl_oe_gen.v
 rtl/sda_oe_gen.v
+rtl/i2c_master_top.v
