@@ -1,0 +1,71 @@
+<mxfile>
+<diagram name="Level 2 Datapath">
+<mxGraphModel grid="1" gridSize="10" page="0">
+<root>
+<mxCell id="0"/><mxCell id="1" parent="0"/>
+
+<mxCell id="title" value="Level 2 Datapath" style="text;fontStyle=1;fontSize=18;" vertex="1" parent="1"><mxGeometry x="60" y="0" width="240" height="30" as="geometry"/></mxCell>
+<mxCell id="note" value="clk_sys dan rst terhubung ke seluruh blok sekuensial: Edge Detector, 2-FF Synchronizer, Input Latch Reg, Quarter-Phase Counter, 8-Bit Shift Reg, Byte Bit Counter, Bus Input Sampler, RX Output Reg.&#10;Hitam: data dan port luar. Oranye: dari Control Path. Ungu: menuju Control Path." style="text;align=left;fontSize=12;" vertex="1" parent="1"><mxGeometry x="60" y="920" width="1100" height="40" as="geometry"/></mxCell>
+
+<mxCell id="latch" value="Input Latch Reg" style="whiteSpace=wrap;fontSize=14;" vertex="1" parent="1"><mxGeometry x="260" y="100" width="200" height="180" as="geometry"/></mxCell>
+<mxCell id="mux" value="Byte-Frame MUX" style="whiteSpace=wrap;fontSize=14;" vertex="1" parent="1"><mxGeometry x="680" y="100" width="200" height="180" as="geometry"/></mxCell>
+<mxCell id="shift" value="8-Bit Shift Reg" style="whiteSpace=wrap;fontSize=14;" vertex="1" parent="1"><mxGeometry x="1100" y="100" width="200" height="240" as="geometry"/></mxCell>
+<mxCell id="sdad" value="SDA Driver" style="whiteSpace=wrap;fontSize=14;" vertex="1" parent="1"><mxGeometry x="1580" y="100" width="200" height="130" as="geometry"/></mxCell>
+<mxCell id="scld" value="SCL Driver" style="whiteSpace=wrap;fontSize=14;" vertex="1" parent="1"><mxGeometry x="1580" y="280" width="200" height="80" as="geometry"/></mxCell>
+<mxCell id="sync" value="2-FF Synchronizer" style="whiteSpace=wrap;fontSize=14;" vertex="1" parent="1"><mxGeometry x="260" y="420" width="200" height="120" as="geometry"/></mxCell>
+<mxCell id="samp" value="Bus Input Sampler" style="whiteSpace=wrap;fontSize=14;" vertex="1" parent="1"><mxGeometry x="680" y="420" width="200" height="120" as="geometry"/></mxCell>
+<mxCell id="rx" value="RX Output Reg" style="whiteSpace=wrap;fontSize=14;" vertex="1" parent="1"><mxGeometry x="1580" y="420" width="200" height="180" as="geometry"/></mxCell>
+<mxCell id="qpc" value="Quarter-Phase Counter" style="whiteSpace=wrap;fontSize=14;" vertex="1" parent="1"><mxGeometry x="260" y="680" width="200" height="150" as="geometry"/></mxCell>
+<mxCell id="bbc" value="Byte Bit Counter" style="whiteSpace=wrap;fontSize=14;" vertex="1" parent="1"><mxGeometry x="760" y="680" width="200" height="150" as="geometry"/></mxCell>
+<mxCell id="edge" value="Edge Detector" style="whiteSpace=wrap;fontSize=14;" vertex="1" parent="1"><mxGeometry x="1300" y="680" width="180" height="100" as="geometry"/></mxCell>
+
+<!-- port luar -->
+<mxCell id="p1" value="addr[6:0]" style="endArrow=classic;verticalAlign=bottom;align=center;" edge="1" parent="1"><mxGeometry relative="1" as="geometry"><mxPoint x="60" y="130" as="sourcePoint"/><mxPoint x="260" y="130" as="targetPoint"/></mxGeometry></mxCell>
+<mxCell id="p2" value="rw" style="endArrow=classic;verticalAlign=bottom;" edge="1" parent="1"><mxGeometry relative="1" as="geometry"><mxPoint x="60" y="170" as="sourcePoint"/><mxPoint x="260" y="170" as="targetPoint"/></mxGeometry></mxCell>
+<mxCell id="p3" value="tx_data[7:0]" style="endArrow=classic;verticalAlign=bottom;" edge="1" parent="1"><mxGeometry relative="1" as="geometry"><mxPoint x="60" y="210" as="sourcePoint"/><mxPoint x="260" y="210" as="targetPoint"/></mxGeometry></mxCell>
+<mxCell id="p4" value="sda_in" style="endArrow=classic;verticalAlign=bottom;" edge="1" parent="1"><mxGeometry relative="1" as="geometry"><mxPoint x="60" y="460" as="sourcePoint"/><mxPoint x="260" y="460" as="targetPoint"/></mxGeometry></mxCell>
+<mxCell id="p5" value="start" style="endArrow=classic;verticalAlign=bottom;" edge="1" parent="1"><mxGeometry relative="1" as="geometry"><mxPoint x="1180" y="730" as="sourcePoint"/><mxPoint x="1300" y="730" as="targetPoint"/></mxGeometry></mxCell>
+<mxCell id="o1" value="sda_oe" style="endArrow=classic;verticalAlign=bottom;" edge="1" parent="1"><mxGeometry relative="1" as="geometry"><mxPoint x="1780" y="165" as="sourcePoint"/><mxPoint x="1920" y="165" as="targetPoint"/></mxGeometry></mxCell>
+<mxCell id="o2" value="scl_oe" style="endArrow=classic;verticalAlign=bottom;" edge="1" parent="1"><mxGeometry relative="1" as="geometry"><mxPoint x="1780" y="320" as="sourcePoint"/><mxPoint x="1920" y="320" as="targetPoint"/></mxGeometry></mxCell>
+<mxCell id="o3" value="rx_data[7:0]" style="endArrow=classic;verticalAlign=bottom;" edge="1" parent="1"><mxGeometry relative="1" as="geometry"><mxPoint x="1780" y="510" as="sourcePoint"/><mxPoint x="1920" y="510" as="targetPoint"/></mxGeometry></mxCell>
+
+<!-- dari Control Path -->
+<mxCell id="c1" value="latch_en" style="endArrow=classic;verticalAlign=bottom;strokeColor=#d97706;fontColor=#d97706;" edge="1" parent="1"><mxGeometry relative="1" as="geometry"><mxPoint x="130" y="255" as="sourcePoint"/><mxPoint x="260" y="255" as="targetPoint"/></mxGeometry></mxCell>
+<mxCell id="c2" value="frame_sel" style="endArrow=classic;align=left;strokeColor=#d97706;fontColor=#d97706;" edge="1" parent="1"><mxGeometry relative="1" as="geometry"><mxPoint x="780" y="40" as="sourcePoint"/><mxPoint x="780" y="100" as="targetPoint"/></mxGeometry></mxCell>
+<mxCell id="c3" value="load_en" style="endArrow=classic;verticalAlign=bottom;strokeColor=#d97706;fontColor=#d97706;" edge="1" parent="1"><mxGeometry relative="1" as="geometry"><mxPoint x="970" y="170" as="sourcePoint"/><mxPoint x="1100" y="170" as="targetPoint"/></mxGeometry></mxCell>
+<mxCell id="c4" value="shift_en" style="endArrow=classic;verticalAlign=bottom;strokeColor=#d97706;fontColor=#d97706;" edge="1" parent="1"><mxGeometry relative="1" as="geometry"><mxPoint x="970" y="210" as="sourcePoint"/><mxPoint x="1100" y="210" as="targetPoint"/></mxGeometry></mxCell>
+<mxCell id="c5" value="rx_mode" style="endArrow=classic;verticalAlign=bottom;strokeColor=#d97706;fontColor=#d97706;" edge="1" parent="1"><mxGeometry relative="1" as="geometry"><mxPoint x="970" y="250" as="sourcePoint"/><mxPoint x="1100" y="250" as="targetPoint"/></mxGeometry></mxCell>
+<mxCell id="c6" value="sda_mode[1:0]" style="endArrow=classic;verticalAlign=bottom;strokeColor=#d97706;fontColor=#d97706;" edge="1" parent="1"><mxGeometry relative="1" as="geometry"><mxPoint x="1450" y="200" as="sourcePoint"/><mxPoint x="1580" y="200" as="targetPoint"/></mxGeometry></mxCell>
+<mxCell id="c7" value="scl_drive_low" style="endArrow=classic;verticalAlign=bottom;strokeColor=#d97706;fontColor=#d97706;" edge="1" parent="1"><mxGeometry relative="1" as="geometry"><mxPoint x="1450" y="320" as="sourcePoint"/><mxPoint x="1580" y="320" as="targetPoint"/></mxGeometry></mxCell>
+<mxCell id="c8" value="sample_en" style="endArrow=classic;verticalAlign=bottom;strokeColor=#d97706;fontColor=#d97706;" edge="1" parent="1"><mxGeometry relative="1" as="geometry"><mxPoint x="550" y="510" as="sourcePoint"/><mxPoint x="680" y="510" as="targetPoint"/></mxGeometry></mxCell>
+<mxCell id="c9" value="rx_capture_en" style="endArrow=classic;verticalAlign=bottom;strokeColor=#d97706;fontColor=#d97706;" edge="1" parent="1"><mxGeometry relative="1" as="geometry"><mxPoint x="1450" y="510" as="sourcePoint"/><mxPoint x="1580" y="510" as="targetPoint"/></mxGeometry></mxCell>
+<mxCell id="c10" value="timer_en" style="endArrow=classic;verticalAlign=bottom;strokeColor=#d97706;fontColor=#d97706;" edge="1" parent="1"><mxGeometry relative="1" as="geometry"><mxPoint x="130" y="755" as="sourcePoint"/><mxPoint x="260" y="755" as="targetPoint"/></mxGeometry></mxCell>
+<mxCell id="c11" value="cnt_load" style="endArrow=classic;verticalAlign=bottom;strokeColor=#d97706;fontColor=#d97706;" edge="1" parent="1"><mxGeometry relative="1" as="geometry"><mxPoint x="630" y="780" as="sourcePoint"/><mxPoint x="760" y="780" as="targetPoint"/></mxGeometry></mxCell>
+<mxCell id="c12" value="cnt_en" style="endArrow=classic;verticalAlign=bottom;strokeColor=#d97706;fontColor=#d97706;" edge="1" parent="1"><mxGeometry relative="1" as="geometry"><mxPoint x="630" y="810" as="sourcePoint"/><mxPoint x="760" y="810" as="targetPoint"/></mxGeometry></mxCell>
+
+<!-- antarblok -->
+<mxCell id="d1" value="addr_reg[6:0]" style="endArrow=classic;verticalAlign=bottom;" edge="1" parent="1"><mxGeometry relative="1" as="geometry"><mxPoint x="460" y="130" as="sourcePoint"/><mxPoint x="680" y="130" as="targetPoint"/></mxGeometry></mxCell>
+<mxCell id="d2" value="rw_reg" style="endArrow=classic;verticalAlign=bottom;" edge="1" parent="1"><mxGeometry relative="1" as="geometry"><mxPoint x="460" y="180" as="sourcePoint"/><mxPoint x="680" y="180" as="targetPoint"/></mxGeometry></mxCell>
+<mxCell id="d3" value="tx_data_reg[7:0]" style="endArrow=classic;verticalAlign=bottom;" edge="1" parent="1"><mxGeometry relative="1" as="geometry"><mxPoint x="460" y="230" as="sourcePoint"/><mxPoint x="680" y="230" as="targetPoint"/></mxGeometry></mxCell>
+<mxCell id="d4" value="frame_mux[7:0]" style="endArrow=classic;verticalAlign=bottom;" edge="1" parent="1"><mxGeometry relative="1" as="geometry"><mxPoint x="880" y="130" as="sourcePoint"/><mxPoint x="1100" y="130" as="targetPoint"/></mxGeometry></mxCell>
+<mxCell id="d5" value="shift_reg[7]" style="endArrow=classic;verticalAlign=bottom;" edge="1" parent="1"><mxGeometry relative="1" as="geometry"><mxPoint x="1300" y="140" as="sourcePoint"/><mxPoint x="1580" y="140" as="targetPoint"/></mxGeometry></mxCell>
+<mxCell id="d6" value="shift_reg[6:0]" style="endArrow=classic;edgeStyle=none;rounded=0;verticalAlign=bottom;" edge="1" parent="1"><mxGeometry relative="1" as="geometry"><mxPoint x="1300" y="260" as="sourcePoint"/><mxPoint x="1580" y="450" as="targetPoint"/><Array as="points"><mxPoint x="1400" y="260"/><mxPoint x="1400" y="450"/></Array></mxGeometry></mxCell>
+<mxCell id="d7" value="sda_sync_1" style="endArrow=classic;verticalAlign=bottom;" edge="1" parent="1"><mxGeometry relative="1" as="geometry"><mxPoint x="460" y="460" as="sourcePoint"/><mxPoint x="680" y="460" as="targetPoint"/></mxGeometry></mxCell>
+<mxCell id="d8" value="sda_sample" style="endArrow=classic;rounded=0;verticalAlign=bottom;" edge="1" parent="1"><mxGeometry relative="1" as="geometry"><mxPoint x="880" y="460" as="sourcePoint"/><mxPoint x="1100" y="310" as="targetPoint"/><Array as="points"><mxPoint x="940" y="460"/><mxPoint x="940" y="310"/></Array></mxGeometry></mxCell>
+<mxCell id="d9" value="sda_sample" style="endArrow=classic;rounded=0;verticalAlign=bottom;" edge="1" parent="1"><mxGeometry relative="1" as="geometry"><mxPoint x="940" y="460" as="sourcePoint"/><mxPoint x="1580" y="570" as="targetPoint"/><Array as="points"><mxPoint x="940" y="570"/></Array></mxGeometry></mxCell>
+<mxCell id="dot1" value="" style="ellipse;fillColor=#000000;" vertex="1" parent="1"><mxGeometry x="936" y="456" width="8" height="8" as="geometry"/></mxCell>
+<mxCell id="d10" value="bit_done" style="endArrow=classic;verticalAlign=bottom;" edge="1" parent="1"><mxGeometry relative="1" as="geometry"><mxPoint x="460" y="745" as="sourcePoint"/><mxPoint x="760" y="745" as="targetPoint"/></mxGeometry></mxCell>
+
+<!-- menuju Control Path -->
+<mxCell id="s1" value="rw_reg → FSM" style="endArrow=classic;rounded=0;verticalAlign=bottom;strokeColor=#7c3aed;fontColor=#7c3aed;" edge="1" parent="1"><mxGeometry relative="1" as="geometry"><mxPoint x="360" y="280" as="sourcePoint"/><mxPoint x="620" y="340" as="targetPoint"/><Array as="points"><mxPoint x="360" y="340"/></Array></mxGeometry></mxCell>
+<mxCell id="s2" value="sda_sync_1 → FSM" style="endArrow=classic;rounded=0;verticalAlign=bottom;strokeColor=#7c3aed;fontColor=#7c3aed;" edge="1" parent="1"><mxGeometry relative="1" as="geometry"><mxPoint x="360" y="540" as="sourcePoint"/><mxPoint x="600" y="610" as="targetPoint"/><Array as="points"><mxPoint x="360" y="610"/></Array></mxGeometry></mxCell>
+<mxCell id="s3" value="sda_sample → FSM, Status Flags" style="endArrow=classic;rounded=0;verticalAlign=bottom;strokeColor=#7c3aed;fontColor=#7c3aed;" edge="1" parent="1"><mxGeometry relative="1" as="geometry"><mxPoint x="780" y="540" as="sourcePoint"/><mxPoint x="1100" y="630" as="targetPoint"/><Array as="points"><mxPoint x="780" y="630"/></Array></mxGeometry></mxCell>
+<mxCell id="s4" value="q_step[1:0] → Decoder" style="endArrow=classic;verticalAlign=bottom;strokeColor=#7c3aed;fontColor=#7c3aed;" edge="1" parent="1"><mxGeometry relative="1" as="geometry"><mxPoint x="460" y="695" as="sourcePoint"/><mxPoint x="630" y="695" as="targetPoint"/></mxGeometry></mxCell>
+<mxCell id="s5" value="q2_start → Decoder" style="endArrow=classic;verticalAlign=bottom;strokeColor=#7c3aed;fontColor=#7c3aed;" edge="1" parent="1"><mxGeometry relative="1" as="geometry"><mxPoint x="460" y="720" as="sourcePoint"/><mxPoint x="630" y="720" as="targetPoint"/></mxGeometry></mxCell>
+<mxCell id="s6" value="bit_done → FSM, Decoder, Status Flags" style="endArrow=classic;rounded=0;verticalAlign=bottom;strokeColor=#7c3aed;fontColor=#7c3aed;" edge="1" parent="1"><mxGeometry relative="1" as="geometry"><mxPoint x="360" y="830" as="sourcePoint"/><mxPoint x="700" y="880" as="targetPoint"/><Array as="points"><mxPoint x="360" y="880"/></Array></mxGeometry></mxCell>
+<mxCell id="s7" value="byte_done → FSM, Decoder" style="endArrow=classic;verticalAlign=bottom;strokeColor=#7c3aed;fontColor=#7c3aed;" edge="1" parent="1"><mxGeometry relative="1" as="geometry"><mxPoint x="960" y="755" as="sourcePoint"/><mxPoint x="1140" y="755" as="targetPoint"/></mxGeometry></mxCell>
+<mxCell id="s8" value="start_pulse → FSM" style="endArrow=classic;verticalAlign=bottom;strokeColor=#7c3aed;fontColor=#7c3aed;" edge="1" parent="1"><mxGeometry relative="1" as="geometry"><mxPoint x="1480" y="730" as="sourcePoint"/><mxPoint x="1650" y="730" as="targetPoint"/></mxGeometry></mxCell>
+</root>
+</mxGraphModel>
+</diagram>
+</mxfile>
