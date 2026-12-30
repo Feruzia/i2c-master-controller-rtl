@@ -102,6 +102,7 @@ module tb_sda_sampler;
         end else begin
             $display("[PASS] Sync reset mid-run -> 1");
         end
+        #99;
 
         if (err_cnt == 0) begin
             $display("RESULT: tb_sda_sampler PASS (0 error)");

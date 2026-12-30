@@ -141,6 +141,19 @@ module tb_baud_quarter_cnt;
             $display("[PASS] Restart dari 0 pasca timer_en=0 -> q2_start@50 akurat");
         end
 
+        // 7. Reset sinkron di tengah operasi (saat q_step=2, timer_en=1) -> kembali ke 0
+        @(posedge clk_sys);
+        @(negedge clk_sys);
+        rst = 1'b1;
+        @(posedge clk_sys); #1;
+        if ((q_step !== 2'd0) || (q2_start !== 1'b0) || (bit_done !== 1'b0)) begin
+            $display("[FAIL] Sync reset mid-run: q=%0d q2=%b bd=%b (harap 0,0,0)", q_step, q2_start, bit_done);
+            err_cnt = err_cnt + 1;
+        end else begin
+            $display("[PASS] Sync reset mid-run -> q_step=0, clk_cnt=0");
+        end
+        #99;
+
         if (err_cnt == 0) begin
             $display("RESULT: tb_baud_quarter_cnt PASS (0 error)");
         end else begin

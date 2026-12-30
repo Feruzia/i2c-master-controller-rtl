@@ -103,6 +103,7 @@ module tb_rx_data_latch;
         end else begin
             $display("[PASS] Sync reset mid-run -> 00");
         end
+        #99;
 
         if (err_cnt == 0) begin
             $display("RESULT: tb_rx_data_latch PASS (0 error)");

@@ -94,6 +94,7 @@ module tb_input_sync_2ff;
         end else begin
             $display("[PASS] Sync reset mid-run: sda_sync_1=1");
         end
+        #99;
 
         if (err_cnt == 0) begin
             $display("RESULT: tb_input_sync_2ff PASS (0 error)");

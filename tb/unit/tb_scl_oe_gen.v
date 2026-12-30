@@ -82,6 +82,7 @@ module tb_scl_oe_gen;
         end else begin
             $display("[PASS] Sync reset mid-run -> 0");
         end
+        #99;
 
         if (err_cnt == 0) begin
             $display("RESULT: tb_scl_oe_gen PASS (0 error)");

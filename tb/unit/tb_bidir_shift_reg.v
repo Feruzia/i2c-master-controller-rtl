@@ -130,6 +130,7 @@ module tb_bidir_shift_reg;
         end else begin
             $display("[PASS] Sync reset mid-run -> 00");
         end
+        #99;
 
         if (err_cnt == 0) begin
             $display("RESULT: tb_bidir_shift_reg PASS (0 error)");

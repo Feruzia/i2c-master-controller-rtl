@@ -43,28 +43,32 @@ module tb_bit_byte_cnt;
             $display("[PASS] Reset: bit_cnt=7, byte_done=0");
         end
 
-        // 2. Lepas reset, kirim 7 pulsa bit_done pertama (7->0): byte_done harus 0
-        @(negedge clk_sys);
-        rst      = 1'b0;
-        cnt_en   = 1'b1;
-        bit_done = 1'b0;
+        // 2. Lepas reset, kirim 7 pulsa bit_done pertama (sinkron posedge seperti baud_quarter_cnt)
+        @(posedge clk_sys);
+        rst      <= 1'b0;
+        cnt_en   <= 1'b1;
+        bit_done <= 1'b0;
         for (i = 0; i < 7; i = i + 1) begin
-            @(negedge clk_sys);
-            bit_done = 1'b1;
+            @(posedge clk_sys);
+            bit_done <= 1'b1;
             #1;
             if (byte_done !== 1'b0) begin
                 $display("[FAIL] Pulsa %0d (sebelum bit 0): byte_done=%b (harap 0)", i+1, byte_done);
                 err_cnt = err_cnt + 1;
             end
-            @(posedge clk_sys); #1;
-            @(negedge clk_sys);
-            bit_done = 1'b0;
+            @(posedge clk_sys);
+            bit_done <= 1'b0;
+            #1;
+            if (byte_done !== 1'b0) begin
+                $display("[FAIL] Pulsa %0d (spurious setelah decrement): byte_done=%b (harap 0)", i+1, byte_done);
+                err_cnt = err_cnt + 1;
+            end
         end
         $display("[PASS] 7 pulsa pertama (7..1): byte_done=0");
 
         // 3. Pulsa bit_done ke-8 (di bit_cnt=0): byte_done wajib 1
-        @(negedge clk_sys);
-        bit_done = 1'b1;
+        @(posedge clk_sys);
+        bit_done <= 1'b1;
         #1;
         if (byte_done !== 1'b1) begin
             $display("[FAIL] Pulsa ke-8 (bit 0): byte_done=%b (harap 1)", byte_done);
@@ -84,8 +88,7 @@ module tb_bit_byte_cnt;
 
         // 5. Gating wajib: cnt_en=0 harus langsung mematikan byte_done walau bit_cnt=0 & bit_done=1
         @(negedge clk_sys);
-        cnt_en   = 1'b0;
-        bit_done = 1'b1;
+        cnt_en = 1'b0;
         #1;
         if (byte_done !== 1'b0) begin
             $display("[FAIL] Gating cnt_en=0: byte_done=%b (harap 0)", byte_done);
@@ -95,27 +98,30 @@ module tb_bit_byte_cnt;
         end
 
         // 6. cnt_load=1 memuat ulang ke 7 (butuh 8 pulsa lagi untuk byte_done=1)
-        @(negedge clk_sys);
-        cnt_load = 1'b1;
-        bit_done = 1'b0;
-        @(posedge clk_sys); #1;
-        @(negedge clk_sys);
-        cnt_load = 1'b0;
-        cnt_en   = 1'b1;
+        @(posedge clk_sys);
+        bit_done <= 1'b0;
+        cnt_load <= 1'b1;
+        @(posedge clk_sys);
+        cnt_load <= 1'b0;
+        cnt_en   <= 1'b1;
         for (i = 0; i < 7; i = i + 1) begin
-            @(negedge clk_sys);
-            bit_done = 1'b1;
+            @(posedge clk_sys);
+            bit_done <= 1'b1;
             #1;
             if (byte_done !== 1'b0) begin
                 $display("[FAIL] Post-reload pulsa %0d: byte_done=%b (harap 0)", i+1, byte_done);
                 err_cnt = err_cnt + 1;
             end
-            @(posedge clk_sys); #1;
-            @(negedge clk_sys);
-            bit_done = 1'b0;
+            @(posedge clk_sys);
+            bit_done <= 1'b0;
+            #1;
+            if (byte_done !== 1'b0) begin
+                $display("[FAIL] Post-reload pulsa %0d (spurious setelah decrement): byte_done=%b (harap 0)", i+1, byte_done);
+                err_cnt = err_cnt + 1;
+            end
         end
-        @(negedge clk_sys);
-        bit_done = 1'b1;
+        @(posedge clk_sys);
+        bit_done <= 1'b1;
         #1;
         if (byte_done !== 1'b1) begin
             $display("[FAIL] Post-reload pulsa ke-8: byte_done=%b (harap 1)", byte_done);
@@ -134,6 +140,7 @@ module tb_bit_byte_cnt;
         end else begin
             $display("[PASS] Sync reset mid-run -> bit_cnt=7, byte_done=0");
         end
+        #99;
 
         if (err_cnt == 0) begin
             $display("RESULT: tb_bit_byte_cnt PASS (0 error)");

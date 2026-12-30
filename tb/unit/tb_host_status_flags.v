@@ -130,6 +130,7 @@ module tb_host_status_flags;
         end else begin
             $display("[PASS] Sync reset mid-run -> 0,0,0");
         end
+        #99;
 
         if (err_cnt == 0) begin
             $display("RESULT: tb_host_status_flags PASS (0 error)");
