@@ -67,9 +67,16 @@ module tb_i2c_master_top;
             wire       slv_write_valid;
             wire       slv_rx_master_nack;
 
-            // 2 driver open-drain tambahan pada tri1 sda (tidak pakai | agar 1'bx tidak tertutup)
-            assign sda = slave_sda_oe ? 1'b0 : 1'bz;
-            assign sda = tb_sda_oe    ? 1'b0 : 1'bz;
+            wire       slave_mpu_sda_oe;
+            wire [6:0] slv_mpu_rx_addr;
+            wire [7:0] slv_mpu_last_write_data;
+            wire       slv_mpu_write_valid;
+            wire       slv_mpu_rx_master_nack;
+
+            // Driver open-drain tambahan pada tri1 sda (tidak pakai | agar 1'bx tidak tertutup)
+            assign sda = slave_sda_oe     ? 1'b0 : 1'bz;
+            assign sda = slave_mpu_sda_oe ? 1'b0 : 1'bz;
+            assign sda = tb_sda_oe        ? 1'b0 : 1'bz;
 
             i2c_slave_model #(
                 .SLAVE_ADDR (7'h50)
@@ -84,6 +91,22 @@ module tb_i2c_master_top;
                 .last_write_data (slv_last_write_data),
                 .write_valid     (slv_write_valid),
                 .rx_master_nack  (slv_rx_master_nack)
+            );
+
+            // Target kedua: alamat 7-bit MPU-6050 (AD0 = 0 -> 7'h68 = 110_1000)
+            i2c_slave_model #(
+                .SLAVE_ADDR (7'h68)
+            ) u_slave_mpu (
+                .scl             (scl),
+                .sda             (sda),
+                .rst             (rst),
+                .read_data       (slv_read_data),
+                .force_data_nack (slv_force_data_nack),
+                .slave_sda_oe    (slave_mpu_sda_oe),
+                .rx_addr         (slv_mpu_rx_addr),
+                .last_write_data (slv_mpu_last_write_data),
+                .write_valid     (slv_mpu_write_valid),
+                .rx_master_nack  (slv_mpu_rx_master_nack)
             );
 
             // Counter error global & monitor belakang layar
@@ -294,11 +317,15 @@ module tb_i2c_master_top;
                 integer bcyc;
                 integer dcyc;
                 integer prev_err;
-                reg [7:0] wr_pats [0:3];
-                reg [7:0] rd_pats [0:3];
+                reg [7:0] wr_pats  [0:3];
+                reg [7:0] rd_pats  [0:3];
+                reg [6:0] wr_addrs [0:3];
+                reg [6:0] rd_addrs [0:3];
 
-                wr_pats[0] = 8'hA5; wr_pats[1] = 8'h00; wr_pats[2] = 8'hFF; wr_pats[3] = 8'h5A;
-                rd_pats[0] = 8'hC3; rd_pats[1] = 8'h00; rd_pats[2] = 8'hFF; rd_pats[3] = 8'h3C;
+                wr_pats[0]  = 8'hA5; wr_pats[1]  = 8'h00; wr_pats[2]  = 8'hFF; wr_pats[3]  = 8'h5A;
+                rd_pats[0]  = 8'hC3; rd_pats[1]  = 8'h00; rd_pats[2]  = 8'hFF; rd_pats[3]  = 8'h3C;
+                wr_addrs[0] = 7'h50; wr_addrs[1] = 7'h50; wr_addrs[2] = 7'h68; wr_addrs[3] = 7'h68;
+                rd_addrs[0] = 7'h50; rd_addrs[1] = 7'h50; rd_addrs[2] = 7'h68; rd_addrs[3] = 7'h68;
 
                 err_cnt             = 0;
                 mon_err_cnt         = 0;
@@ -333,37 +360,56 @@ module tb_i2c_master_top;
                 monitor_en = 1'b1;
 
                 // -------------------------------------------------------------
-                // Skenario 2: Write Normal (4 pola)
+                // Skenario 2: Write Normal (4 pola: 7'h50 & 7'h68/MPU-6050)
                 // -------------------------------------------------------------
                 prev_err = err_cnt;
                 for (i = 0; i < 4; i = i + 1) begin
-                    run_txn(7'h50, 1'b0, wr_pats[i], 1'b0, 8'h00, 2000, 1'b0, bcyc, dcyc);
-                    if ((ack_error !== 1'b0) || (slv_write_valid !== 1'b1) ||
-                        (slv_rx_addr !== 7'h50) || (slv_last_write_data !== wr_pats[i])) begin
-                        $display("[FAIL] S2 Write Normal pola %0h: err=%b wv=%b addr=%h data=%h",
-                                 wr_pats[i], ack_error, slv_write_valid, slv_rx_addr, slv_last_write_data);
-                        err_cnt = err_cnt + 1;
+                    run_txn(wr_addrs[i], 1'b0, wr_pats[i], 1'b0, 8'h00, 2000, 1'b0, bcyc, dcyc);
+                    if (wr_addrs[i] == 7'h50) begin
+                        if ((ack_error !== 1'b0) || (slv_write_valid !== 1'b1) ||
+                            (slv_rx_addr !== 7'h50) || (slv_last_write_data !== wr_pats[i]) ||
+                            (slv_mpu_write_valid !== 1'b0)) begin
+                            $display("[FAIL] S2 Write Normal (7'h50) pola %0h: err=%b wv=%b addr=%h data=%h mpu_wv=%b",
+                                     wr_pats[i], ack_error, slv_write_valid, slv_rx_addr, slv_last_write_data, slv_mpu_write_valid);
+                            err_cnt = err_cnt + 1;
+                        end
+                    end else begin
+                        if ((ack_error !== 1'b0) || (slv_mpu_write_valid !== 1'b1) ||
+                            (slv_mpu_rx_addr !== 7'h68) || (slv_mpu_last_write_data !== wr_pats[i]) ||
+                            (slv_write_valid !== 1'b0)) begin
+                            $display("[FAIL] S2 Write Normal (7'h68) pola %0h: err=%b wv=%b addr=%h data=%h t50_wv=%b",
+                                     wr_pats[i], ack_error, slv_mpu_write_valid, slv_mpu_rx_addr, slv_mpu_last_write_data, slv_write_valid);
+                            err_cnt = err_cnt + 1;
+                        end
                     end
                     repeat (2) @(posedge clk_sys);
                 end
                 if (err_cnt == prev_err)
-                    $display("[PASS] S2 Write Normal (4 pola, 2000/2001 siklus)");
+                    $display("[PASS] S2 Write Normal (4 pola: 7'h50 & 7'h68/MPU-6050, 2000/2001 siklus)");
 
                 // -------------------------------------------------------------
-                // Skenario 3: Read Normal (4 pola + verifikasi Master NACK)
+                // Skenario 3: Read Normal (4 pola: 7'h50 & 7'h68/MPU-6050 + Master NACK)
                 // -------------------------------------------------------------
                 prev_err = err_cnt;
                 for (i = 0; i < 4; i = i + 1) begin
-                    run_txn(7'h50, 1'b1, 8'h00, 1'b0, rd_pats[i], 2000, 1'b0, bcyc, dcyc);
-                    if ((ack_error !== 1'b0) || (rx_data !== rd_pats[i]) || (slv_rx_master_nack !== 1'b1)) begin
-                        $display("[FAIL] S3 Read Normal pola %0h: rx=%h err=%b nack=%b",
-                                 rd_pats[i], rx_data, ack_error, slv_rx_master_nack);
-                        err_cnt = err_cnt + 1;
+                    run_txn(rd_addrs[i], 1'b1, 8'h00, 1'b0, rd_pats[i], 2000, 1'b0, bcyc, dcyc);
+                    if (rd_addrs[i] == 7'h50) begin
+                        if ((ack_error !== 1'b0) || (rx_data !== rd_pats[i]) || (slv_rx_master_nack !== 1'b1)) begin
+                            $display("[FAIL] S3 Read Normal (7'h50) pola %0h: rx=%h err=%b nack=%b",
+                                     rd_pats[i], rx_data, ack_error, slv_rx_master_nack);
+                            err_cnt = err_cnt + 1;
+                        end
+                    end else begin
+                        if ((ack_error !== 1'b0) || (rx_data !== rd_pats[i]) || (slv_mpu_rx_master_nack !== 1'b1)) begin
+                            $display("[FAIL] S3 Read Normal (7'h68) pola %0h: rx=%h err=%b nack=%b",
+                                     rd_pats[i], rx_data, ack_error, slv_mpu_rx_master_nack);
+                            err_cnt = err_cnt + 1;
+                        end
                     end
                     repeat (2) @(posedge clk_sys);
                 end
                 if (err_cnt == prev_err)
-                    $display("[PASS] S3 Read Normal (4 pola, Master NACK=1, 2000/2001 siklus)");
+                    $display("[PASS] S3 Read Normal (4 pola: 7'h50 & 7'h68/MPU-6050, Master NACK=1, 2000/2001 siklus)");
 
                 // -------------------------------------------------------------
                 // Skenario 4: Write Address NACK
@@ -486,11 +532,12 @@ module tb_i2c_master_top;
                     $display("[FAIL] S9a B2B Write 12");
                     err_cnt = err_cnt + 1;
                 end
-                // Langsung picu Read tepat saat done == 1 (already_at_done=1)
+                // Langsung picu Read dari 7'h68 (MPU-6050) tepat saat done == 1 (already_at_done=1)
                 @(negedge clk_sys);
-                run_txn(7'h50, 1'b1, 8'h00, 1'b0, 8'h9A, 2000, 1'b1, bcyc, dcyc);
-                if ((ack_error !== 1'b0) || (rx_data !== 8'h9A)) begin
-                    $display("[FAIL] S9b B2B Read 9A: rx=%h", rx_data);
+                run_txn(7'h68, 1'b1, 8'h00, 1'b0, 8'h9A, 2000, 1'b1, bcyc, dcyc);
+                if ((ack_error !== 1'b0) || (rx_data !== 8'h9A) || (slv_mpu_rx_master_nack !== 1'b1)) begin
+                    $display("[FAIL] S9b B2B Read 9A (7'h68): rx=%h err=%b nack=%b",
+                             rx_data, ack_error, slv_mpu_rx_master_nack);
                     err_cnt = err_cnt + 1;
                 end
                 // Langsung picu Write tepat saat done == 1
@@ -500,7 +547,7 @@ module tb_i2c_master_top;
                     $display("[FAIL] S9c B2B Write 7E: data=%h", slv_last_write_data);
                     err_cnt = err_cnt + 1;
                 end else begin
-                    $display("[PASS] S9 Back-to-Back Write(12)->Read(9A)->Write(7E) bersih");
+                    $display("[PASS] S9 Back-to-Back Write(7'h50:12)->Read(7'h68:9A)->Write(7'h50:7E) bersih");
                 end
                 repeat (2) @(posedge clk_sys);
 
@@ -526,7 +573,7 @@ module tb_i2c_master_top;
                 @(posedge clk_sys); #1;
                 if ((scl_oe !== 1'b0) || (sda_oe !== 1'b0) || (busy !== 1'b0) ||
                     (done !== 1'b0) || (ack_error !== 1'b0) || (rx_data !== 8'h00) ||
-                    (slave_sda_oe !== 1'b0)) begin
+                    (slave_sda_oe !== 1'b0) || (slave_mpu_sda_oe !== 1'b0)) begin
                     $display("[FAIL] S11 Mid-txn reset outputs tidak 0");
                     err_cnt = err_cnt + 1;
                 end
