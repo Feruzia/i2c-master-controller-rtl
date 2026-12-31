@@ -1,0 +1,606 @@
+================================================================================
+SPESIFIKASI ARSITEKTUR & VERIFIKASI I2C MASTER (i2c_master_top)
+================================================================================
+
+Status: Acuan tunggal arsitektur, RTL, dan verifikasi (sinkron dengan 16 berkas RTL).
+
+
+================================================================================
+1. RINGKASAN SPESIFIKASI & LINGKUP DESAIN
+================================================================================
+
+  Target Implementasi     : ASIC IC layout Sky130A (Vivado hanya dipakai untuk
+                            simulasi 4-state XSIM dan inspeksi skematik RTL)
+  Peran & Bus             : Single-master I2C, 7-bit addressing, single-byte
+                            Write/Read, urutan bit MSB-first (bit [7] ke [0])
+  Polaritas Sinyal rw     : 1'b0 = Write, 1'b1 = Read
+  Fitur Dikecualikan      : Tanpa repeated start, tanpa arbitrasi, tanpa clock
+                            stretching (SCL output-only open-drain)
+  Clock Sistem (clk_sys)  : 10 MHz (periode 100 ns)
+  Clock Bus (SCL)         : 100 kHz (4 kuartal x 25 siklus = 100 siklus/bit
+                            = 10 us)
+  Arsitektur Kontrol      : 9-state Mealy/Hybrid FSM (ST_IDLE s.d. ST_STOP),
+                            binary encoding 4-bit
+  Hierarki RTL            : 3 level: Level 0 (Top) -> Level 1 (Control Path &
+                            Datapath) -> Level 2 (13 sub-modul utama)
+  Jumlah Berkas & FF      : 16 file .v (1 top + 2 wrapper + 13 sub-modul),
+                            55 Flip-Flop (12 modul seq/campuran + 1 modul comb)
+  Standar RTL             : Verilog-2001/2005, reset sinkron active-high (rst)
+
+Konvensi Open-Drain:
+  scl_oe dan sda_oe bernilai 1'b1 saat menarik jalur ke LOW (0), dan 1'b0 saat
+  melepas jalur ke High-Z (pull-up ke 1).
+
+
+================================================================================
+2. ANTARMUKA HOST, BATASAN & CATATAN ASIC CORE
+================================================================================
+
+A. Antarmuka Host & Reset
+-------------------------
+- Domain clock & reset:
+  rst (sinkron, active-high) serta seluruh masukan host (start, addr[6:0], rw,
+  tx_data[7:0]) harus sinkron terhadap clk_sys. Hanya sda_in yang asinkron
+  eksternal dan ditangani oleh input_sync_2ff.
+
+- Sumber reset & kondisi power-up:
+  Apabila rst berasal dari pin atau tombol eksternal yang asinkron, wrapper
+  chip wajib menambahkan reset synchronizer. Sebelum clk_sys berjalan dan
+  pulsa rst = 1 diberikan saat awal operasi, nilai seluruh Flip-Flop belum
+  terdefinisi sehingga scl_oe dan sda_oe dapat sempat menarik bus LOW.
+
+- Syarat pasca-reset:
+  Host menjaga start = 0 selama rst = 1 (mencegah start_pulse palsu saat rst
+  turun karena start_d = 0) dan memberi jeda minimal 2 siklus clk_sys setelah
+  rst = 0 sebelum memicu start (karena input_sync_2ff di-reset ke 1'b1).
+
+- Syarat kestabilan masukan host:
+  addr[6:0], rw (1'b0 = Write, 1'b1 = Read), dan tx_data[7:0] harus sudah valid
+  pada siklus yang sama saat start naik 0 -> 1 (karena latch_en aktif pada
+  siklus start_pulse). Perubahan masukan host setelah busy == 1 tidak
+  memengaruhi transaksi berjalan.
+
+- Penolakan saat bus sibuk (sda_in == 0):
+  Jika sda_sync_1 == 0 saat start_pulse, transaksi ditolak (busy = 0, done = 0,
+  ack_error lama tidak ter-clear, register masukan tidak tertimpa). Host harus
+  menurunkan start ke 0 terlebih dahulu sebelum memicu pulsa 0 -> 1 baru.
+
+- Aturan pembacaan status host:
+  Host hanya mengevaluasi ack_error dan rx_data pada pulsa done == 1 dari
+  transaksi yang benar-benar diterima (busy sempat bernilai 1). Pada transaksi
+  Read yang mendapat Address NACK (ack_error == 1), rx_data tetap menahan nilai
+  Read sebelumnya.
+
+B. Batasan Protokol & Catatan ASIC Core
+---------------------------------------
+- Tidak mendukung clock stretching, multi-master/arbitrasi, repeated start,
+  maupun bus recovery otomatis.
+- Lingkup proyek adalah blok core IP (sampai layout core GDS / KLayout), tidak
+  mencakup pad ring/frame chip maupun rangkaian pull-up eksternal.
+- Jalur scl_oe dan sda_oe adalah output enable open-drain terpisah dari sda_in
+  (tanpa port inout di core RTL agar bersih untuk standard cell ASIC Sky130A).
+- Catatan SDC dasar (untuk tahap sintesis/layout nanti): clock clk_sys
+  (100 ns), IO delay pada port masukan (termasuk rst) & keluaran, serta
+  set_false_path -from [get_ports sda_in].
+
+
+================================================================================
+3. ARSITEKTUR 3 LEVEL & PETA INTERKONEKSI
+================================================================================
+
+i2c_master_top (0 FF tambahan)
++-- u_control_path : i2c_control_path (7 FF total)
+|   +-- u_m05_ctrl_fsm  : i2c_ctrl_fsm          (4 FF)
+|   +-- u_m11_status    : host_status_flags     (3 FF)
++-- u_datapath     : i2c_datapath (48 FF total)
+    +-- u_m01_edge_det  : trigger_edge_detector (1 FF)
+    +-- u_m02_sda_sync  : input_sync_2ff        (2 FF)
+    +-- u_m03_tx_latch  : tx_input_latch        (16 FF)
+    +-- u_m04_baud_cnt  : baud_quarter_cnt      (7 FF)
+    +-- u_m06_frame_mux : tx_frame_mux          (0 FF, comb)
+    +-- u_m07_shift_reg : bidir_shift_reg       (8 FF)
+    +-- u_m08_bit_cnt   : bit_byte_cnt          (3 FF)
+    +-- u_m09_sda_samp  : sda_sampler           (1 FF)
+    +-- u_m10_rx_latch  : rx_data_latch         (8 FF)
+    +-- u_m12_scl_oe    : scl_oe_gen            (1 FF)
+    +-- u_m13_sda_oe    : sda_oe_gen            (1 FF)
+
+A. Ringkasan Port & Net Wrapper
+-------------------------------
+- Level 0 - i2c_master_top (13 port / 33 bit, murni struktural):
+    Input  (7 port / 20 bit) : clk_sys, rst, start, addr[6:0], rw,
+                               tx_data[7:0], sda_in
+    Output (6 port / 13 bit) : rx_data[7:0], busy, ack_error, done, scl_oe,
+                               sda_oe
+    Net antar-wrapper        : 20 net / 22 bit (8 Status & Timing Signals 9 bit
+                               + 12 Control Signals 13 bit)
+
+- Level 1 - i2c_control_path (25 port / 27 bit, murni struktural):
+    Input  (10 port / 11 bit): clk_sys, rst, start_pulse, sda_sync_1, rw_reg,
+                               q_step[1:0], q2_start, bit_done, byte_done,
+                               sda_sample
+    Output (15 port / 16 bit): 12 Control Signals (13 bit) ke Datapath + busy,
+                               ack_error, done (3 bit) ke Host
+    Net internal (3 wire / 3 bit):
+      latch_en_int (u_m05_ctrl_fsm -> u_m11_status, dan
+                    assign latch_en = latch_en_int;)
+      done_set     (u_m05_ctrl_fsm -> u_m11_status)
+      ack_err_set  (u_m05_ctrl_fsm -> u_m11_status)
+
+- Level 1 - i2c_datapath (30 port / 52 bit, murni struktural):
+    Input  (19 port / 33 bit): clk_sys, rst, start, addr[6:0], rw,
+                               tx_data[7:0], sda_in, dan 12 Control Signals
+                               (13 bit)
+    Output (11 port / 19 bit): 8 Status & Timing Signals (9 bit) ke Control
+                               Path + rx_data[7:0], scl_oe, sda_oe (10 bit)
+    Net internal (8 net / 35 bit):
+      4 net internal murni (31 bit):
+        addr_reg[6:0]    (M3 -> M6)
+        tx_data_reg[7:0] (M3 -> M6)
+        frame_mux[7:0]   (M6 -> M7)
+        shift_reg[7:0]   (M7 -> slice shift_reg[6:0] ke M10 dan shift_reg[7]
+                          ke M13)
+      4 net cabang fan-out (4 bit, di-assign ke port output):
+        sda_sync_1_int   (M2 -> M9 & out)
+        rw_reg_int       (M3 -> M6 & out)
+        bit_done_int     (M4 -> M8 & out)
+        sda_sample_int   (M9 -> M7, M10 & out)
+
+B. Kontrak Sinyal Antar-Path
+----------------------------
+Status & Timing Signals (Datapath -> Control Path, 8 sinyal / 9 bit):
+  start_pulse (M1), sda_sync_1 (M2), rw_reg (M3), q_step[1:0] (M4),
+  q2_start (M4), bit_done (M4), byte_done (M8), sda_sample (M9)
+
+Control Signals (Control Path -> Datapath, 12 sinyal / 13 bit) + 2 sinyal
+internal Control Path:
+
+  Sinyal           Lebar   Tujuan    Default  Fungsi
+  ---------------  ------  --------  -------  -------------------------------------------
+  latch_en         1-bit   M3 & M11  1'b0     Kunci addr/rw/tx_data; set busy, clear ack_error
+  timer_en         1-bit   M4        1'b0     Aktifkan clk_cnt (0..24) dan q_step (0..3)
+  frame_sel        1-bit   M6        1'b0     0 = {addr_reg, rw_reg}, 1 = tx_data_reg
+  load_en          1-bit   M7        1'b0     Muat paralel frame_mux[7:0] ke shift_reg
+  shift_en         1-bit   M7        1'b0     Geser shift_reg 1 bit ke kiri
+  rx_mode          1-bit   M7        1'b0     0 = geser masuk 1'b0 (TX), 1 = sda_sample (RX)
+  cnt_load         1-bit   M8        1'b0     Muat nilai awal bit_cnt <= 3'd7
+  cnt_en           1-bit   M8        1'b0     Izinkan hitung mundur saat bit_done & gate byte_done
+  sample_en        1-bit   M9        1'b0     Cuplik sda_sync_1 ke sda_sample
+  rx_capture_en    1-bit   M10       1'b0     Tangkap {shift_reg[6:0], sda_sample} ke rx_data
+  scl_drive_low    1-bit   M12       1'b0     1 = tarik SCL LOW (scl_oe=1), 0 = lepas
+  sda_mode         2-bit   M13       2'b00    00 = lepas, 01 = tarik LOW, 10 = ~shift_reg[7]
+  done_set (CP)    1-bit   M11       1'b0     Clear busy dan bangkitkan strobe done 1 siklus
+  ack_err_set (CP) 1-bit   M11       1'b0     Set sticky ack_error saat NACK
+
+
+================================================================================
+4. DESAIN 9-STATE FSM & OUTPUT DECODER (i2c_ctrl_fsm)
+================================================================================
+
+state[3:0], clk_cnt[4:0], dan bit_cnt[2:0] bersifat privat di modul
+masing-masing. Sinyal transisi dibangkitkan 1 siklus sebelum state tujuan
+aktif berdasarkan pasangan (state, next_state).
+
+A. Definisi 9 State & Transisi next_state
+-----------------------------------------
+  State             Encoding   Kondisi Transisi ke next_state
+  ----------------  ---------  -------------------------------------------------
+  ST_IDLE           4'd0       start_pulse && sda_sync_1 -> ST_START
+  ST_START          4'd1       bit_done -> ST_ADDR
+  ST_ADDR           4'd2       byte_done -> ST_ADDR_ACK
+  ST_ADDR_ACK       4'd3       bit_done: sda_sample -> ST_STOP;
+                               else !rw_reg -> ST_WRITE; else -> ST_READ
+  ST_WRITE          4'd4       byte_done -> ST_WRITE_ACK
+  ST_WRITE_ACK      4'd5       bit_done -> ST_STOP
+  ST_READ           4'd6       byte_done -> ST_READ_NACK
+  ST_READ_NACK      4'd7       bit_done -> ST_STOP
+  ST_STOP           4'd8       bit_done -> ST_IDLE
+  default (9..15)   ilegal     ST_IDLE
+
+B. 4 Sinyal Moore Murni (assign Terpisah)
+-----------------------------------------
+Untuk menghindari potensi block-level false combinational loop (UNOPTFLAT di
+Verilator) bila digabung dengan blok always @(*) yang membaca next_state,
+keempat sinyal Moore murni berikut wajib ditulis sebagai assign terpisah:
+
+  assign timer_en  = (state >= ST_START) && (state <= ST_STOP);
+  assign cnt_en    = (state == ST_ADDR) || (state == ST_WRITE) || (state == ST_READ);
+  assign frame_sel = (state == ST_ADDR_ACK);
+  assign rx_mode   = (state == ST_READ);
+
+- timer_en memakai rentang ST_START..ST_STOP sehingga pada state ilegal
+  4'd9..4'd15 seluruh 14 output FSM bernilai 0 / 2'b00.
+- frame_sel = (state == ST_ADDR_ACK) stabil selama 100 siklus ST_ADDR_ACK
+  sebelum load_en aktif pada siklus ke-99 menuju ST_WRITE.
+
+C. Output Berbasis Transisi / Event (Blok Output Decoder)
+---------------------------------------------------------
+  Event         Persamaan                                               Aktif (1'b1)
+  ------------  ------------------------------------------------------  ------------------
+  enter_start   (state == ST_IDLE) && (next_state == ST_START)          latch_en
+  enter_addr    (state == ST_START) && (next_state == ST_ADDR)          load_en, cnt_load
+  enter_write   (state == ST_ADDR_ACK) && (next_state == ST_WRITE)      load_en, cnt_load
+  enter_read    (state == ST_ADDR_ACK) && (next_state == ST_READ)       cnt_load
+  done_set      (state == ST_STOP) && (next_state == ST_IDLE)           done_set
+  ack_err_set   ((state == ST_ADDR_ACK) || (state == ST_WRITE_ACK))
+                && bit_done && sda_sample                               ack_err_set
+
+  Semua sinyal event di luar kondisi di atas bernilai 1'b0.
+
+  Catatan state ilegal:
+  Syarat state == ST_STOP pada done_set mencegah cabang default memicu pulsa
+  done palsu; state ilegal tidak terjangkau pada operasi sinkron normal, dan
+  bila terjadi gangguan saat busy == 1 maka bus dilepas sementara busy baru
+  kembali 0 lewat rst atau selesainya transaksi berikutnya (done_set).
+
+D. Output Berbasis state (9 State Lengkap)
+------------------------------------------
+  State (4-bit)     timer_en  cnt_en  frame_sel  rx_mode  shift_en              sample_en  rx_cap   scl_low                  sda_mode
+  ----------------  --------  ------  ---------  -------  --------------------  ---------  -------  -----------------------  --------------------------------
+  ST_IDLE (0)       0         0       0          0        0                     0          0        0                        2'b00
+  ST_START (1)      1         0       0          0        0                     0          0        q_step == 2'd3           (q_step != 2'd0) ? 2'b01 : 2'b00
+  ST_ADDR (2)       1         1       0          0        bit_done && !byte_dn  0          0        (q_step==0)||(q_step==3) 2'b10
+  ST_ADDR_ACK (3)   1         0       1          0        0                     q2_start   0        (q_step==0)||(q_step==3) 2'b00
+  ST_WRITE (4)      1         1       0          0        bit_done && !byte_dn  0          0        (q_step==0)||(q_step==3) 2'b10
+  ST_WRITE_ACK (5)  1         0       0          0        0                     q2_start   0        (q_step==0)||(q_step==3) 2'b00
+  ST_READ (6)       1         1       0          1        bit_done && !byte_dn  q2_start   byte_dn  (q_step==0)||(q_step==3) 2'b00
+  ST_READ_NACK (7)  1         0       0          0        0                     0          0        (q_step==0)||(q_step==3) 2'b00
+  ST_STOP (8)       1         0       0          0        0                     0          0        q_step == 2'd0           (q_step != 2'd3) ? 2'b01 : 2'b00
+  default (9..15)   0         0       0          0        0                     0          0        0                        2'b00
+
+  (Singkatan kolom: byte_dn = byte_done, rx_cap = rx_capture_en,
+   q_step==0 / q_step==3 artinya q_step == 2'd0 / q_step == 2'd3.)
+
+Tinjauan Deadlock:
+  Berdasarkan tinjauan desain transisi FSM, tidak ditemukan jalur hang pada
+  9 state aktif (timer_en = 1 dan cnt_load/cnt_en selalu menjamin bit_done /
+  byte_done); pembuktian dilakukan melalui simulasi dan watchdog.
+
+
+================================================================================
+5. SPESIFIKASI INTERNAL 13 SUB-MODUL (LEVEL 2)
+================================================================================
+
+Standar Penulisan RTL (Berlaku untuk Seluruh 16 Berkas):
+- Header port bergaya ANSI eksplisit (input wire, output wire / output reg).
+- Tidak ada implicit wire (gunakan deklarasi eksplisit; pengecekan cukup
+  diaktifkan lewat opsi CLI linter, atau jika menulis `default_nettype none
+  di awal berkas .v maka wajib tutup setiap berkas dengan `default_nettype wire
+  agar kompilasi model standard cell sky130_fd_sc_hd.v saat GLS tidak gagal).
+- Seluruh 12 modul sekuensial memakai synchronous DFF (posedge clk_sys) dengan
+  percabangan reset sinkron active-high eksplisit (tanpa level-sensitive latch).
+- Dilarang menulis inisialisasi register ala FPGA (reg x = 0;) atau blok
+  initial di dalam berkas RTL sintesis.
+- Konvensi operator: bitwise (&, ~) untuk assign murni skalar 1-bit
+  (contoh: start & ~start_d); logika (&&, ||, !) untuk kondisi kendali,
+  percabangan if, serta ekspresi yang memuat perbandingan multi-bit.
+
+  No   Nama Modul               Path           Tipe           FF   Reset
+  ---  -----------------------  -------------  -------------  ---  --------------
+   1   trigger_edge_detector    Datapath       Seq + Comb      1   1'b0
+   2   input_sync_2ff           Datapath       Sekuensial      2   1'b1
+   3   tx_input_latch           Datapath       Sekuensial     16   0
+   4   baud_quarter_cnt         Datapath       Seq + Comb      7   0
+   5   i2c_ctrl_fsm             Control Path   Seq + Comb      4   ST_IDLE (4'd0)
+   6   tx_frame_mux             Datapath       Kombinasional   0   -
+   7   bidir_shift_reg          Datapath       Sekuensial      8   8'd0
+   8   bit_byte_cnt             Datapath       Seq + Comb      3   3'd7
+   9   sda_sampler              Datapath       Sekuensial      1   1'b1
+  10   rx_data_latch            Datapath       Sekuensial      8   8'd0
+  11   host_status_flags        Control Path   Sekuensial      3   1'b0
+  12   scl_oe_gen               Datapath       Sekuensial      1   1'b0
+  13   sda_oe_gen               Datapath       Sekuensial      1   1'b0
+  ---  -----------------------  -------------  -------------  ---  --------------
+  Tot  13 Modul                 2 CP + 11 DP   12 Seq, 1 Comb 55   -
+
+Rincian Port, Prioritas & Logika Kunci:
+
+  1. M1 trigger_edge_detector (1 FF: start_d)
+     In  : clk_sys, rst, start
+     Out : start_pulse (wire)
+     Log : if (rst) start_d <= 1'b0; else start_d <= start;
+           assign start_pulse = start & ~start_d;
+
+  2. M2 input_sync_2ff (2 FF internal: sda_sync_0, sda_sync_1_r)
+     In  : clk_sys, rst, sda_in
+     Out : sda_sync_1 (wire)
+     Log : (* keep = "true" *) reg sda_sync_0;
+           (* keep = "true" *) reg sda_sync_1_r;
+           Reset keduanya ke 1'b1; assign sda_sync_1 = sda_sync_1_r;
+           (Lihat Bagian 2.B untuk catatan constraint SDC sda_in.)
+
+  3. M3 tx_input_latch (16 FF)
+     In  : clk_sys, rst, latch_en, addr[6:0], rw, tx_data[7:0] (19 bit)
+     Out : addr_reg[6:0], rw_reg, tx_data_reg[7:0] (16 bit)
+     Log : Prioritas: rst -> 0; latch_en -> kunci masukan; else tahan.
+
+  4. M4 baud_quarter_cnt (7 FF: clk_cnt[4:0] internal + q_step[1:0])
+     In  : clk_sys, rst, timer_en
+     Out : q_step[1:0] (reg), q2_start (wire), bit_done (wire)
+     Log : clk_cnt (mod-25, 0..24): rst -> 0; !timer_en -> 0;
+           clk_cnt == 5'd24 -> 0; else + 5'd1.
+           q_step (mod-4, 0..3): rst -> 0; !timer_en -> 0;
+           clk_cnt == 5'd24 -> if (q_step == 2'd3) q_step <= 2'd0;
+                               else q_step <= q_step + 2'd1;
+           assign q2_start = timer_en && (q_step == 2'd2) && (clk_cnt == 5'd0);
+             (siklus ke-50, 0-indexed)
+           assign bit_done = timer_en && (q_step == 2'd3) && (clk_cnt == 5'd24);
+             (siklus ke-99, 0-indexed)
+
+  5. M5 i2c_ctrl_fsm (4 FF: state[3:0])
+     In  : clk_sys, rst, start_pulse, sda_sync_1, rw_reg, q_step[1:0],
+           q2_start, bit_done, byte_done, sda_sample (10 port / 11 bit)
+     Out : 12 Control Signals (13 bit) + done_set, ack_err_set
+           (14 port / 15 bit)
+     Log : (* fsm_encoding = "none" *) reg [3:0] state;
+           (mengunci binary encoding 4-bit agar sintesis/PnR tidak mengubah
+            jumlah FF atau perilaku state ilegal)
+           1 blok sekuensial state + 1 blok kombinasional next_state +
+           4 assign Moore murni + 1 blok kombinasional Output Decoder
+           (inisialisasi semua output ke 0 / 2'b00 di baris paling atas).
+           Konstanta sda_mode identik dengan M13:
+             SDA_RELEASE = 2'b00, SDA_DRIVE_LOW = 2'b01, SDA_SHIFT_MSB = 2'b10
+
+  6. M6 tx_frame_mux (0 FF, murni kombinasional, tanpa clk_sys/rst)
+     In  : frame_sel, addr_reg[6:0], rw_reg, tx_data_reg[7:0] (17 bit)
+     Out : frame_mux[7:0] (wire)
+     Log : assign frame_mux = frame_sel ? tx_data_reg : {addr_reg, rw_reg};
+
+  7. M7 bidir_shift_reg (8 FF: shift_reg[7:0])
+     In  : clk_sys, rst, load_en, shift_en, rx_mode, frame_mux[7:0],
+           sda_sample (14 bit)
+     Out : shift_reg[7:0] (reg)
+     Log : Prioritas: rst -> 8'd0; load_en -> frame_mux;
+           shift_en -> {shift_reg[6:0], (rx_mode ? sda_sample : 1'b0)};
+           else tahan.
+           (Pilihan desain: shift_en = 0 pada bit ke-0 agar shift_reg[6:0]
+            tetap stabil berisi {D7..D1}.)
+
+  8. M8 bit_byte_cnt (3 FF internal: bit_cnt[2:0], reset 3'd7)
+     In  : clk_sys, rst, cnt_load, cnt_en, bit_done
+     Out : byte_done (wire)
+     Log : Prioritas: rst -> 3'd7; cnt_load -> 3'd7;
+           cnt_en && bit_done && (bit_cnt != 3'd0) -> bit_cnt - 3'd1;
+           else tahan.
+           assign byte_done = cnt_en && bit_done && (bit_cnt == 3'd0);
+           (Wajib gating cnt_en karena cnt_load hanya aktif 1 siklus; dirancang
+            tanpa loop kombinasional bersama assign cnt_en di M5.)
+
+  9. M9 sda_sampler (1 FF: sda_sample, reset 1'b1)
+     In  : clk_sys, rst, sample_en, sda_sync_1
+     Out : sda_sample (reg)
+     Log : Prioritas: rst -> 1'b1; sample_en -> sda_sync_1; else tahan.
+           Jarak tepi register (50 -> 51) ke tepi baca di bit_done (99 -> 100)
+           adalah 49 siklus (4,9 us), dengan 48 siklus penuh (51..98) di
+           antaranya.
+
+ 10. M10 rx_data_latch (8 FF: rx_data[7:0], reset 8'd0)
+     In  : clk_sys, rst, rx_capture_en, shift_reg_low[6:0] (= shift_reg[6:0]),
+           sda_sample (11 bit)
+     Out : rx_data[7:0] (reg)
+     Log : Prioritas: rst -> 8'd0;
+           rx_capture_en -> {shift_reg_low, sda_sample}; else tahan.
+
+ 11. M11 host_status_flags (3 FF: busy, done, ack_error, reset 1'b0)
+     In  : clk_sys, rst, latch_en, done_set, ack_err_set
+     Out : busy, done, ack_error (reg)
+     Log : busy      : rst -> 0; latch_en -> 1; done_set -> 0; else tahan.
+           done      : rst -> 0; else done_set. (berdiri sendiri)
+           ack_error : rst -> 0; latch_en -> 0; ack_err_set -> 1; else tahan.
+
+ 12. M12 scl_oe_gen (1 FF: scl_oe, reset 1'b0)
+     In  : clk_sys, rst, scl_drive_low
+     Out : scl_oe (reg)
+     Log : if (rst) scl_oe <= 1'b0; else scl_oe <= scl_drive_low;
+           (tunda +1 siklus serentak dengan M13)
+
+ 13. M13 sda_oe_gen (1 FF: sda_oe, reset 1'b0)
+     In  : clk_sys, rst, sda_mode[1:0], shift_msb (= shift_reg[7]) (5 bit)
+     Out : sda_oe (reg)
+     Log : localparam identik dengan M5 (SDA_RELEASE=2'b00,
+           SDA_DRIVE_LOW=2'b01, SDA_SHIFT_MSB=2'b10).
+           rst -> 1'b0; SDA_RELEASE -> 1'b0; SDA_DRIVE_LOW -> 1'b1;
+           SDA_SHIFT_MSB -> ~shift_msb (~shift_reg[7]); default (2'b11) -> 1'b0.
+
+
+================================================================================
+6. DURASI TRANSAKSI, DAFTAR BERKAS & RENCANA VERIFIKASI
+================================================================================
+
+A. Durasi Transaksi Eksak
+-------------------------
+- Write / Read normal (Addr ACK):
+  busy == 1 selama 2.000 siklus (200 us: 100 + 800 + 100 + 800 + 100 + 100).
+  done == 1 tepat pada siklus ke-2.001 pasca start_pulse.
+  Laju data efektif puncak = 40 kbps dalam 1 transaksi aktif (belum termasuk
+  jeda antar-transaksi).
+
+- Address NACK (Write / Read):
+  busy == 1 selama 1.100 siklus (110 us: 100 + 800 + 100 + 100).
+  done == 1 tepat pada siklus ke-1.101 pasca start_pulse.
+
+- Pergeseran pin bus:
+  scl_oe dan sda_oe bergeser serentak +1 siklus (100 ns) akibat driver
+  teregister.
+
+B. Daftar 16 Berkas RTL (Modul i2c/rtl/ + rtl_list.f)
+-----------------------------------------------------
+  rtl/              : i2c_master_top.v (Level 0)
+  rtl/control_path/ : i2c_control_path.v (Level 1), i2c_ctrl_fsm.v,
+                      host_status_flags.v
+  rtl/datapath/     : i2c_datapath.v (Level 1), trigger_edge_detector.v,
+                      input_sync_2ff.v, tx_input_latch.v, baud_quarter_cnt.v,
+                      tx_frame_mux.v, bidir_shift_reg.v, bit_byte_cnt.v,
+                      sda_sampler.v, rx_data_latch.v, scl_oe_gen.v,
+                      sda_oe_gen.v
+
+C. Cek Statis, Skematik & Target Lanjut ASIC
+--------------------------------------------
+- Verilator lint:
+    verilator --lint-only -Wall --top-module i2c_master_top -f rtl_list.f
+  Target: 0 error, 0 warning.
+- Yosys (skrip .ys atau daftar 16 file .v dari shell, karena read_verilog
+  Yosys tidak mendukung -f):
+    read_verilog <16 file .v>;
+    hierarchy -check -top i2c_master_top;
+    proc; opt_clean; check -assert; simplemap;
+    stat -top i2c_master_top
+  Target: 0 dlatch, 0 adff, 0 loop, tepat 55 FF 1-bit di i2c_master_top.
+- Vivado Elaborated Design:
+  Inspeksi skematik RTL 3 level (Level 0 -> Level 1 -> Level 2).
+- Target lanjut pasca-simulasi (ringkas; detail dibahas setelah simulasi
+  selesai): sintesis standard cell Sky130A (sky130_fd_sc_hd) hingga layout
+  core GDS (KLayout) beserta cek dasar PnR/STA/DRC/LVS.
+
+D. Rencana Unit Testbench (Modul i2c/tb/unit/, 13 berkas)
+----------------------------------------------------
+Aturan tampilan waveform: dijaga minimal — hanya menampilkan port resmi input
+dan output milik modul yang sedang diuji. Sinyal bantu testbench hanya
+berjalan di belakang layar untuk mencetak status PASS/FAIL di console.
+
+Seluruh 13 testbench diperbarui mengikuti kontrak port Level 2 baru:
+- M1 (trigger_edge_detector): respons kombinasional 0 siklus dengan lebar
+  strobe start_pulse tepat 1 siklus saat start ditahan 1, serta perilaku reset
+  start_d = 0.
+- M2 (input_sync_2ff): latensi sinkronisasi 2 siklus clk_sys dan reset kedua
+  FF ke 1'b1.
+- M3 (tx_input_latch): uji enable latch_en dan ketahanan nilai saat latch_en=0.
+- M4 (baud_quarter_cnt): uji timer_en = 0 (clk_cnt & q_step kembali ke 0 pada
+  tepi clock, serta q2_start & bit_done langsung turun ke 0 secara
+  kombinasional), q2_start (siklus 50), bit_done (siklus 99), clk_cnt internal
+  (mod-25), serta rollover dari siklus 99 kembali ke siklus 0 saat timer_en=1.
+- M5 (i2c_ctrl_fsm): uji 9 state, semua 14 output, dan state ilegal
+  4'd9..4'd15 dengan rst = 1'b0 serta pemicu aktif (start_pulse=1,
+  sda_sync_1=1, bit_done=1, byte_done=1, q2_start=1, sda_sample=1) dan variasi
+  q_step = 2'd0 serta 2'd3:
+    @(negedge clk_sys);
+    force uut.state = val;
+    #1;  (cek 14 output bernilai 0 / 2'b00, termasuk timer_en=0, done_set=0,
+          scl_drive_low=0, dan sda_mode=2'b00)
+    release uut.state;
+    @(posedge clk_sys); #1;  (cek uut.state == ST_IDLE)
+- M6 (tx_frame_mux): uji frame_sel 1-bit (0 = addr+rw, 1 = tx_data_reg).
+- M7 (bidir_shift_reg): uji load_en, shift_en (rx_mode = 0 & 1), dan prioritas
+  load_en > shift_en.
+- M8 (bit_byte_cnt): uji cnt_load, decrement 7..0, tahan di 0, dan
+  byte_done == 0 saat cnt_en == 0 meski bit_cnt == 0 & bit_done == 1.
+- M9 (sda_sampler): uji sample_en dan reset 1'b1.
+- M10 (rx_data_latch): uji rx_capture_en, retensi nilai saat rx_capture_en=0,
+  dan urutan penggabungan {shift_reg_low, sda_sample} (sda_sample di bit [0])
+  pada port shift_reg_low[6:0] (7-bit).
+- M11 (host_status_flags): uji busy FF, done strobe 1 siklus, ack_error sticky
+  & clear oleh latch_en, urutan back-to-back (done_set=1 pada siklus N, lalu
+  latch_en=1 pada siklus N+1 tepat saat done==1), serta prioritas sinyal saat
+  aktif bersamaan (latch_en > done_set pada busy, latch_en > ack_err_set pada
+  ack_error).
+- M12 (scl_oe_gen): ekspektasi +1 siklus (registered) dan reset 1'b0.
+- M13 (sda_oe_gen): ekspektasi +1 siklus (registered), reset 1'b0, dan keempat
+  kombinasi sda_mode (2'b00 -> 1'b0, 2'b01 -> 1'b1, 2'b10 -> ~shift_msb
+  (~shift_reg[7]) untuk shift_msb = 0 dan 1, serta 2'b11 -> 1'b0).
+
+E. Rencana System-Level Testbench (Modul i2c/tb/system/)
+---------------------------------------------------------------------------
+Aturan tampilan waveform minimal:
+  Jendela waveform hanya menampilkan 15 sinyal resmi (13 port Level 0 ditambah
+  jalur bus scl dan sda):
+    clk_sys, rst, start, addr[6:0], rw, tx_data[7:0], rx_data[7:0],
+    busy, ack_error, done, scl_oe, sda_oe, sda_in, scl, sda.
+  Seluruh sinyal bantu di dalam testbench, model slave, dan
+  monitor/watchdog TIDAK dimasukkan ke waveform — hanya berjalan di belakang
+  layar untuk mencetak status PASS/FAIL di console.
+
+Model bus open-drain (4-state safe, di dalam testbench):
+  tri1 scl, sda;
+  assign scl    = scl_oe        ? 1'b0 : 1'bz;
+  assign sda    = sda_oe        ? 1'b0 : 1'bz;
+  assign sda    = slave_sda_oe  ? 1'b0 : 1'bz;
+  assign sda    = tb_sda_oe     ? 1'b0 : 1'bz;
+  assign sda_in = sda;
+  (tb_sda_oe default 1'b0, hanya 1'b1 saat penarikan paksa Skenario 7;
+   cek propagasi 1'bx dilakukan di simulator 4-state Vivado XSIM / Icarus.)
+
+Kontrak i2c_slave_model.v (behavioral testbench):
+- Parameter alamat target 7-bit (dipakai untuk 2 target di bus: 7'h50 dan 7'h68/MPU-6050).
+- Port masukan: scl, sda, rst (reset asinkron posedge rst agar slave_sda_oe
+  langsung kembali 1'b0 tanpa menunggu negedge scl saat master di-reset),
+  read_data[7:0] (payload Read untuk Skenario 3 & 9), dan force_data_nack
+  (pemicu NACK byte data Write untuk Skenario 6).
+- Port keluaran:
+  - slave_sda_oe (diperbarui pada negedge scl).
+  - Observasi Write: rx_addr[6:0], last_write_data[7:0], dan write_valid
+    (diset 1'b1 setelah bit data Write ke-8 diterima saat force_data_nack==0;
+    dibersihkan 1'b0 pada posedge rst serta saat START transaksi baru).
+  - Observasi Read: rx_master_nack (mencuplik sda pada posedge scl bit ke-9
+    fase Read; dibersihkan 1'b0 pada posedge rst serta saat START baru).
+
+Daftar 11 Skenario Uji:
+
+  1. Reset & Idle
+     Semua output di nilai reset (scl_oe=0, sda_oe=0, busy=0, done=0,
+     ack_error=0, rx_data=8'h00); tahan start=0 saat rst=1 dan tunggu >= 2
+     siklus pasca-rst.
+
+  2. Write Normal
+     Pola 8'hA5, 8'h00, 8'hFF, 8'h5A; alamat + data MSB-first cocok;
+     busy=1 selama 2.000 siklus; done=1 di siklus 2.001; ack_error=0.
+
+  3. Read Normal
+     Pola 8'hC3, 8'h00, 8'hFF, 8'h3C; rx_data cocok; master NACK di bit ke-9
+     terverifikasi via observasi slave; busy=1 selama 2.000 siklus; done=1 di
+     siklus 2.001; ack_error=0.
+
+  4. Write Address NACK
+     Langsung ke ST_STOP; busy=1 selama 1.100 siklus; done=1 di siklus 1.101;
+     ack_error=1 sticky.
+
+  5. Read Address NACK
+     Langsung ke ST_STOP; ack_error=1; rx_data tetap menahan nilai Read valid
+     sebelumnya.
+
+  6. Write Data NACK (force_data_nack = 1)
+     busy=1 selama 2.000 siklus; done=1 di siklus 2.001; ack_error=1 sticky
+     lalu clear saat transaksi valid berikutnya diterima.
+
+  7. Bus Busy (sda_in = 0)
+     Prakondisi: ack_error == 1 terlebih dahulu (misal dijalankan sebelum
+     transaksi pembersihan ack_error di Skenario 6, atau setelah satu NACK).
+     Nonaktifkan monitor selama penarikan paksa SDA oleh TB. Tarik SDA LOW
+     >= 2 siklus sebelum start naik; transaksi ditolak (busy=0, done=0,
+     scl_oe=0, sda_oe=0), ack_error tetap 1; menahan start=1 saat SDA kembali
+     1 tetap tidak memicu transaksi.
+
+  8. Mid-Transaction start & Input Berubah
+     Pulsa start dan perubahan addr/rw/tx_data saat busy=1 diabaikan penuh.
+
+  9. Back-to-Back Transactions
+     Picu start tepat pada siklus done == 1 (Write -> Read -> Write, dengan
+     start=0 di siklus sebelumnya); pastikan ketiga transaksi berjalan bersih
+     tanpa off-by-one.
+
+ 10. Protocol, Timing, X & Watchdog Monitor (berjalan di belakang layar)
+     Dinonaktifkan saat penarikan paksa Skenario 7 dan saat rst == 1 di
+     Skenario 11; seluruh register status transaksi aktif dan stempel waktu
+     internal monitor ikut di-reset saat rst == 1:
+     - Cek 0 perubahan SDA saat SCL=1 selain tepat 1 START & 1 STOP per
+       transaksi.
+     - t_LOW    = 5,0 us
+     - t_HIGH   = 5,0 us (khusus pulsa bit data & ACK/NACK)
+     - t_HD;STA = 5,0 us
+     - t_SU;STO = 5,0 us
+     - t_SU;DAT >= 2,5 us dan t_HD;DAT >= 2,5 us (dipantau pada transisi
+       sda_oe master saat SCL == 0 agar terpisah dari transisi SDA slave pada
+       ST_ADDR_ACK, ST_READ, dan ST_WRITE_ACK).
+     - Assertion tanpa 1'bx pada scl/sda pasca-reset di simulator 4-state.
+     - Watchdog mulai menghitung saat busy==1, reset saat busy==0 atau done==1,
+       FAIL jika > 2.100 siklus.
+
+ 11. Reset di Tengah Transaksi
+     Monitor dinonaktifkan dan state/stempel waktunya ikut di-reset selama
+     rst == 1. Assert rst=1 sinkron saat ST_ADDR/ST_WRITE/ST_READ (model slave
+     ikut di-reset secara asinkron lewat posedge rst) sambil menahan start=0;
+     pastikan scl_oe, sda_oe, busy, done, ack_error, dan rx_data kembali ke
+     nilai reset setelah clock edge; beri jeda >= 2 siklus pasca-rst lalu
+     jalankan transaksi normal baru.
+     (Batasan: belum menguji pemulihan bila slave fisik tetap menahan SDA LOW.)
+
+

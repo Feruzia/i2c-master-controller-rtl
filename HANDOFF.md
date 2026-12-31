@@ -13,7 +13,7 @@
 2. Buka folder `Modul i2c` sebagai workspace di Antigravity.
 3. Buat chat baru, lalu kirim prompt singkat seperti:
    > *"Baca `HANDOFF.md` terlebih dahulu, patuhi semua aturan kerja di dalamnya, dan bantu saya lanjutkan ke tahap [sebutkan tahap yang ingin dikerjakan]."*
-4. Untuk spesifikasi fungsional/protokol I2C itu sendiri, tetap rujuk file catatan spesifikasi I2C (`spec_i2c_master.txt` di luar repo ini jika ikut disalin).
+4. Untuk spesifikasi fungsional/protokol I2C itu sendiri, rujuk `docs/spec_i2c_master.txt` yang sudah disalin ke dalam repo ini.
 
 ---
 
@@ -76,6 +76,11 @@ Karakteristik utama RTL v2:
     - Jalur B terkonfirmasi mencetak pesan `[FAIL][MON]` yang diharapkan: `N-09` (+2), `N-10` (+4, termasuk `t_BUF = 1000.0 ns`), `N-11` (+1).
 
 ### D. Dokumentasi (`docs/`)
+- `spec_i2c_master.txt` — spesifikasi utama I2C Master Controller (disalin dari `note/`).
+- `panduan_lengkap_protokol_i2c_dan_arsitektur_i2c_master_controller.md` — panduan teori protokol I2C & arsitektur (disalin dari `note/`).
+- `Catatan Pentink i2c.txt` — catatan ringkas PDK Sky130A, CDC, strobe, dan arbitrasi (disalin dari root `Puput Magang/`; catatan: sebagian nama sinyal di file ini masih merujuk versi lama).
+- `PPT_Perancangan_I2C_Master.pptx` — slide presentasi terbaru (disalin dari `pptx/`, 29 Des 2026).
+- `Laporan Unit Testing I2C Master.docx` — dokumen sumber laporan unit test (disalin dari `doksli/`, berdampingan dengan versi `.pdf`).
 - `Testplan Simulasi Top-Level I2C Master.docx` — Testplan v1 (arsip 5 halaman, jangan ditimpa).
 - `Testplan Simulasi Top-Level I2C Master v2.docx` — Testplan v2 (3 halaman A4 ringkas, langsung daftar skenario + aturan monitor, 0 `IO Delay`, 0 `slave`, 0 `diperkirakan`, kolom `Hasil` sengaja masih kosong).
 - `Testplan Simulasi Top-Level I2C Master v2 - Copy.docx` — salinan cadangan lokal yang dibuat user.

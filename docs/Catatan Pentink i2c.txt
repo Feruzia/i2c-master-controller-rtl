@@ -1,0 +1,60 @@
+PDK: paket file teknis dari foundry (model SPICE, DRC/LVS, standard cell, .lib, .lef, .gds).
+
+Node 130nm dan sky130A: 130nm adalah ukuran fitur minimum transistor; sky130A adalah PDK 130nm open-source SkyWater (foundry 130nm lain: IHP SG13G2, TSMC, GF, UMC).
+
+PDK lain: open-source siap cetak (GF180MCU, IHP SG13G2), predictive khusus simulasi (ASAP7, FreePDK45), komersial wajib NDA (TSMC, Samsung, Intel, GF, UMC, SMIC).
+
+IP Core: blok desain IC siap pakai. Soft IP berupa RTL, Firm IP berupa netlist, Hard IP berupa layout fisik terikat satu PDK.
+
+Arbitrasi I2C: cek SDA bit per bit saat SCL HIGH (wired-AND); master yang melepas SDA (1) saat master lain menarik ke 0 kalah tanpa merusak transaksi pemenang.
+
+Clock Stretching: jeda saat slave menahan SCL LOW agar master menunggu; butuh SCL bidirectional (scl_in, scl_out, scl_oe).
+
+Strobe: pulsa kontrol 1 siklus clock penanda event (done, start_pulse); beda dengan sinyal level yang bertahan selama kondisi aktif (busy, ack_error).
+
+Bit Rate: jumlah bit per detik mengikuti SCL (100 kbps, 400 kbps, 1 Mbps); data bersih lebih rendah karena overhead protokol.
+
+clk_cnt dan q_step: clk_cnt membagi clk_sys untuk mengatur bit rate (hitungan makin kecil, bit rate makin besar; pada 10 MHz, 25 siklus/kuartal = 100 kbps, 5 siklus = 500 kbps); q_step menandai fase Q0 sampai Q3.
+
+CDC: perpindahan sinyal antar domain clock atau dari input asinkron ke sinkron, berisiko metastability (SCL dari counter clk_sys bukan CDC).
+
+Penanganan CDC: 2-FF synchronizer untuk kontrol 1-bit lambat (sda_sync_0, sda_sync_1), toggle/handshake untuk strobe cepat ke lambat, Async FIFO (Gray code) atau handshake untuk data multi-bit.
+
+
+=================
+SINYAL 
+=================
+
+latch_en: Sinyal kendali 1-bit menuju Modul 3 untuk mengunci masukan addr, rw, dan tx_data ke register internal (aktif pada ST_START saat q0_start).
+
+timer_en: Sinyal kendali 1-bit menuju Modul 4 untuk mengaktifkan penghitung 4 kuartal bit selama transaksi berlangsung (aktif saat state bukan ST_IDLE, dan mereset hitungan ke 0 saat tidak aktif).
+
+cnt_load: Sinyal kendali 1-bit menuju Modul 8 untuk memuat nilai awal penghitung bit sebesar 7 saat memasuki fase transfer byte (ST_ADDR, ST_WRITE, atau ST_READ).
+
+cnt_en: Sinyal kendali 1-bit menuju Modul 8 untuk mengizinkan down-counter 3-bit menghitung mundur dari 7 ke 0 selama berada pada fase transfer byte.
+
+frame_sel: Sinyal pemilih 2-bit menuju Modul 6 untuk menentukan paket byte keluaran MUX (2'b01 untuk paket alamat dan R/W di ST_ADDR, 2'b10 untuk tx_data_reg di ST_WRITE, dan 2'b00 untuk default 8'h00).
+
+load_en: Sinyal kendali 1-bit menuju Modul 7 untuk memuat paralel data dari frame_mux ke shift_reg pada awal transfer byte (aktif saat ST_ADDR atau ST_WRITE bersamaan dengan q0_start dan is_msb).
+
+shift_en: Sinyal kendali 1-bit menuju Modul 7 untuk menggeser isi shift_reg setiap akhir bit sebelum byte selesai (aktif saat bit_done bernilai 1 dan byte_done bernilai 0 pada ST_ADDR, ST_WRITE, atau ST_READ).
+
+rx_mode: Sinyal kendali 1-bit menuju Modul 7 untuk menentukan sumber bit masukan saat pergeseran register (1 pada ST_READ untuk menggeser masuk sda_sample, 0 pada mode kirim untuk mengisi 1'b0).
+
+sample_en: Sinyal kendali 1-bit menuju Modul 9 untuk mencuplik nilai sda_sync_1 ke register sda_sample (aktif saat q2_start pada ST_ADDR_ACK, ST_WRITE_ACK, atau ST_READ).
+
+rx_capture_en: Sinyal kendali 1-bit menuju Modul 10 untuk menangkap dan menyimpan byte hasil baca {shift_reg[6:0], sda_sample} ke register rx_data (aktif pada ST_READ saat byte_done).
+
+scl_drive_low: Sinyal kendali 1-bit menuju Modul 12 untuk mengatur driver open-drain SCL agar menarik jalur ke LOW (aktif pada Q3 di ST_START, Q0 di ST_STOP, serta Q0 dan Q3 di ST_ADDR sampai ST_READ_NACK).
+
+sda_mode: Sinyal kendali 2-bit menuju Modul 13 untuk memilih mode kerja driver open-drain SDA (2'b00 melepas jalur, 2'b01 menarik jalur ke LOW, dan 2'b10 mengikuti inversi shift_reg[7]).
+
+q0_start: Strobe 1 siklus clock dari Modul 4 yang menandai awal kuartal Q0 (q_step == 2'd0 dan clk_cnt == 5'd0) agar blok lain tidak bergantung pada nilai hitungan internal counter.
+
+q2_start: Strobe 1 siklus clock dari Modul 4 yang menandai awal kuartal Q2 (q_step == 2'd2 dan clk_cnt == 5'd0) sebagai acuan waktu pencuplikan jalur SDA.
+
+
+==========================
+START CONDITION
+==========================
+Permintaan start diabaikan jika SDA sedang low. Host memastikan transaksi diterima melalui sinyal busy, dan mengulang pulsa start dalam batas waktu tertentu jika busy tidak aktif.
